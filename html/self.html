@@ -8,8 +8,53 @@
     <link rel="icon" type="image/png" href="../images/basic/logo-without-title.png">
     <link rel="stylesheet" href="../css/style.css">
     <link rel="stylesheet" href="../css/self.css?v=bleach-effects-1">
+    <link rel="stylesheet" href="../css/manual-play.css?v=manual-1">
 </head>
 <body>
+    <!-- Manual Play Sidebar -->
+    <aside class="manual-sidebar" id="manualSidebar">
+        <h3>Settings</h3>
+        <div class="toggle-item">
+            <input type="checkbox" id="autoDonToggle">
+            <label for="autoDonToggle">Auto DON!!</label>
+        </div>
+        <div class="toggle-item">
+            <input type="checkbox" id="autoLifeToggle">
+            <label for="autoLifeToggle">Auto Life</label>
+        </div>
+
+        <div class="separator"></div>
+
+        <h3>Tools</h3>
+        <button class="tool-btn" id="drawArrowTool">→ Draw Arrow</button>
+        <button class="tool-btn secondary" id="resetArrowsTool">⟲ Reset Arrows</button>
+        <button class="tool-btn secondary" id="restandAllTool">↺ Restand All</button>
+        <button class="tool-btn" id="addNoteTool">✎ Add Note</button>
+        <button class="tool-btn warning" id="clearNotesTool">✖ Clear Notes</button>
+        <button class="tool-btn" id="undoTool">↶ Undo</button>
+
+        <div class="separator"></div>
+
+        <div class="life-tracker">
+            <div class="life-tracker-title">Counter</div>
+            <div class="life-display" id="lifeDisplay">0</div>
+            <div class="life-controls">
+                <button class="life-btn" id="lifeMinus1">-1</button>
+                <button class="life-btn" id="lifePlus1">+1</button>
+                <button class="life-btn" id="lifeMinus5">-5</button>
+                <button class="life-btn" id="lifePlus5">+5</button>
+            </div>
+        </div>
+
+        <div class="separator"></div>
+
+        <div class="phase-info">
+            <div class="phase-label">Phase</div>
+            <div class="phase-display" id="phaseDisplay">Your Turn</div>
+            <button class="tool-btn secondary" id="nextTurnBtn" style="width: 100%; margin-top: 8px;">Next Turn</button>
+        </div>
+    </aside>
+
     <a href="../index.html?view=game" class="btn-back">Back to Lobby</a>
 
     <main class="self-page">
@@ -106,6 +151,7 @@
     </main>
 
     <script src="../js/core/phases.js?v=creation-13"></script>
+    <script src="../js/manual-play.js?v=manual-1"></script>
     <script src="../js/cards/cardDatabase.js?v=creation-14"></script>
     <script src="../js/cards/decks.js?v=creation-13"></script>
     <script src="../js/core/deckParser.js"></script>
