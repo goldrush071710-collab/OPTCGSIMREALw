@@ -254,13 +254,17 @@ const manualPlay = {
             
             // Add to zone
             if (zone.classList.contains("character-area") || zone.closest(".character-area")) {
-                const slotIndex = player.characters.findIndex(c => !c);
+                // Ensure characters array is initialized and has 5 slots
+                if (!player.characters) player.characters = [];
+                while (player.characters.length < 5) player.characters.push(null);
+                
+                const slotIndex = player.characters.findIndex(c => c === null || !c);
                 if (slotIndex === -1) {
-                    console.log("✗ No empty character slots");
+                    console.log("✗ No empty character slots (all 5 filled)");
                     if (fromHand) player.hand.push(card);
                     return;
                 }
-                console.log("✓ Adding to character slot", slotIndex);
+                console.log("✓ Adding to character slot", slotIndex, "out of 5");
                 player.characters[slotIndex] = card;
                 window.renderCharacters?.();
             } else if (zone.classList.contains("stage-area")) {
