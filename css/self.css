@@ -3322,7 +3322,7 @@ body {
     grid-column: 3 !important;
     grid-row: 2 !important;
     position: relative !important;
-    overflow: visible !important;
+    overflow: hidden !important;
 }
 
 .leader-area {
