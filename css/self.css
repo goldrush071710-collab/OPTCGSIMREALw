@@ -812,8 +812,9 @@ body {
 
     object-fit: contain;
 
-    flex-shrink: 0;
-
+    flex-shrink: 1;
+    flex-grow: 0;
+    
     transition: transform 0.2s ease;
 }
 
@@ -2989,6 +2990,7 @@ body {
     color: transparent !important;
     font-size: 0 !important;
     text-shadow: none !important;
+    line-height: 0 !important;
 }
 
 .deck-count-badge,
