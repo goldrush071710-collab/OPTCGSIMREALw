@@ -27,8 +27,10 @@ const manualPlay = {
         if (saved) {
             try {
                 this.state.settings = JSON.parse(saved);
-                document.getElementById("autoDonToggle")?.checked = this.state.settings.autoDon;
-                document.getElementById("autoLifeToggle")?.checked = this.state.settings.autoLife;
+                const autoDonToggle = document.getElementById("autoDonToggle");
+                if (autoDonToggle) autoDonToggle.checked = this.state.settings.autoDon;
+                const autoLifeToggle = document.getElementById("autoLifeToggle");
+                if (autoLifeToggle) autoLifeToggle.checked = this.state.settings.autoLife;
             } catch (e) {
                 console.error("Failed to load settings", e);
             }
