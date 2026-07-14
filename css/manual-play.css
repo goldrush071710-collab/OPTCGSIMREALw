@@ -238,3 +238,10 @@
 .manual-sidebar::-webkit-scrollbar-thumb:hover {
     background: #6ba3f5;
 }
+
+/* Drop zone highlight during drag */
+.drop-zone-highlight {
+    outline: 2px dashed #4a90e2 !important;
+    outline-offset: -4px;
+    background: rgba(74, 144, 226, 0.1) !important;
+}

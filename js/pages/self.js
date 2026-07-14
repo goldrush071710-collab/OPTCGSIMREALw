@@ -2596,7 +2596,7 @@ function renderPlayerLife(player, lifeAreaId) {
                 {
                     label: "Send to Top Deck",
                     action: () => {
-                        player.deck.unshift(lifeCard);
+                        player.deck.push(lifeCard);  // Top = push (end of array)
                         player.life.splice(lifeIndex, 1);
                         renderLifeCards();
                         window.renderDecks?.();
@@ -2606,7 +2606,7 @@ function renderPlayerLife(player, lifeAreaId) {
                 {
                     label: "Send to Bottom Deck",
                     action: () => {
-                        player.deck.push(lifeCard);
+                        player.deck.unshift(lifeCard);  // Bottom = unshift (front of array)
                         player.life.splice(lifeIndex, 1);
                         renderLifeCards();
                         window.renderDecks?.();
