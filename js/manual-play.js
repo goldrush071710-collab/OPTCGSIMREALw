@@ -406,6 +406,7 @@ const manualPlay = {
         
         // dragover - allow zones for regular cards and show life zone split
         document.addEventListener("dragover", (e) => {
+            if (!e.target || typeof e.target.closest !== "function") return;
             const zone = e.target.closest(".character-area, .stage-area, .trash-area, .hand, .don-area, .life-area");
             if (zone) {
                 e.preventDefault();
@@ -514,6 +515,7 @@ const manualPlay = {
         
         // Handler for deck card drops
         const handleDeckCardDrop = (e, cardInstanceId, playerKey) => {
+            if (!e.target || typeof e.target.closest !== "function") return;
             const player = gameState[playerKey];
             if (!player || player.deck.length === 0) {
                 console.log("✗ Deck is empty or player not found");
@@ -603,6 +605,7 @@ const manualPlay = {
         
         // Handler for life card drops
         const handleLifeCardDrop = (e, cardInstanceId, playerKey, lifeIndex) => {
+            if (!e.target || typeof e.target.closest !== "function") return;
             const player = gameState[playerKey];
             if (!player || lifeIndex < 0 || !player.life[lifeIndex]) {
                 console.log("✗ Life card not found");
@@ -695,6 +698,7 @@ const manualPlay = {
         
         // Handler for DON card drops
         const handleDonCardDrop = (e, cardInstanceId, playerKey) => {
+            if (!e.target || typeof e.target.closest !== "function") return;
             const player = gameState[playerKey];
             if (!player) return;
             
@@ -742,6 +746,7 @@ const manualPlay = {
         
         // Handler for hand card drops to board
         const handleHandCardDrop = (e, cardInstanceId, playerKey) => {
+            if (!e.target || typeof e.target.closest !== "function") return;
             let zone = null;
             const charSlot = e.target.closest(".character-slot");
             if (charSlot) zone = charSlot.parentElement;
@@ -806,6 +811,7 @@ const manualPlay = {
         
         // Handler for board card drops
         const handleBoardCardDrop = (e, cardInstanceId, playerKey) => {
+            if (!e.target || typeof e.target.closest !== "function") return;
             const handContainer = e.target.closest(".hand");
             if (handContainer) {
                 // Card returning to hand
