@@ -120,7 +120,6 @@ const manualPlay = {
         document.addEventListener("dragstart", (e) => {
             const handCard = e.target.closest(".hand-card");
             if (handCard) {
-                e.preventDefault();
                 console.log("dragstart on:", handCard.id);
                 e.dataTransfer.effectAllowed = "move";
                 e.dataTransfer.setData("cardId", handCard.id);
@@ -183,10 +182,10 @@ const manualPlay = {
             }
         });
         
-        // Prevent text selection on hand cards
-        document.addEventListener("mousedown", (e) => {
+        // Prevent text selection on hand cards without blocking drag
+        document.addEventListener("selectstart", (e) => {
             const handCard = e.target.closest(".hand-card");
-            if (handCard && e.button === 0) { // Left mouse button
+            if (handCard) {
                 e.preventDefault();
             }
         });
