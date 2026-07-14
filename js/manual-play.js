@@ -145,6 +145,7 @@ const manualPlay = {
         
         // Drag and drop - cards from deck to board/hand/life
         document.addEventListener("dragstart", (e) => {
+            if (!e.target || typeof e.target.closest !== "function") return;
             const deckCard = e.target.closest("[data-card-source='deck']");
             if (deckCard) {
                 const playerKey = deckCard.getAttribute("data-player");
@@ -166,6 +167,7 @@ const manualPlay = {
         }, true);
 
         document.addEventListener("dragend", (e) => {
+            if (!e.target || typeof e.target.closest !== "function") return;
             const deckCard = e.target.closest("[data-card-source='deck']");
             if (deckCard) {
                 console.log("✓ DECK CARD DRAG END");
@@ -176,6 +178,7 @@ const manualPlay = {
         
         // Drag and drop - cards from hand to board (only visible selectable cards)
         document.addEventListener("dragstart", (e) => {
+            if (!e.target || typeof e.target.closest !== "function") return;
             console.log("DRAGSTART event fired on:", e.target);
             const handCard = e.target.closest(".hand-card.selectable-card");
             if (handCard) {
@@ -195,6 +198,7 @@ const manualPlay = {
         }, true); // Use capture phase
 
         document.addEventListener("dragend", (e) => {
+            if (!e.target || typeof e.target.closest !== "function") return;
             const handCard = e.target.closest(".hand-card.selectable-card");
             if (handCard) {
                 console.log("✓ HAND CARD DRAG END");
@@ -210,6 +214,7 @@ const manualPlay = {
         // Drag board cards back to other zones/hand
         document.addEventListener("dragstart", (e) => {
             // Only process if hand card handler didn't already handle it
+            if (!e.target || typeof e.target.closest !== "function") return;
             const handCard = e.target.closest(".hand-card.selectable-card");
             if (handCard) return; // Let hand card handler take it
             
@@ -317,6 +322,7 @@ const manualPlay = {
         
         // Click a DON card to select it
         document.addEventListener("click", (e) => {
+            if (!e.target || typeof e.target.closest !== "function") return;
             const donCard = e.target.closest(".don-card-img.selectable-don");
             if (!donCard) return;
             
@@ -346,6 +352,7 @@ const manualPlay = {
         // Click a character/leader to attach selected DON
         document.addEventListener("click", (e) => {
             if (!selectedDonCard || !selectedDonPlayer) return;
+            if (!e.target || typeof e.target.closest !== "function") return;
             
             const charSlot = e.target.closest(".character-slot");
             const leaderArea = e.target.closest(".leader-area");
