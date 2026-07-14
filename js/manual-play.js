@@ -116,11 +116,14 @@ const manualPlay = {
     },
 
     setupCardInteractions() {
+        console.log("=== setupCardInteractions called ===");
+        
         // Drag and drop - cards from hand to board (only visible selectable cards)
         document.addEventListener("dragstart", (e) => {
+            console.log("DRAGSTART event fired on:", e.target);
             const handCard = e.target.closest(".hand-card.selectable-card");
             if (handCard) {
-                console.log("dragstart on hand card:", handCard.dataset);
+                console.log("✓ HAND CARD DRAG START:", handCard.getAttribute("data-card-instance-id"));
                 e.dataTransfer.effectAllowed = "move";
                 e.dataTransfer.setData("cardInstanceId", handCard.getAttribute("data-card-instance-id") || "");
                 e.dataTransfer.setData("playerKey", handCard.getAttribute("data-player") || "");
@@ -134,9 +137,9 @@ const manualPlay = {
         document.addEventListener("dragend", (e) => {
             const handCard = e.target.closest(".hand-card.selectable-card");
             if (handCard) {
+                console.log("✓ HAND CARD DRAG END");
                 handCard.style.opacity = "1";
                 handCard.style.cursor = "grab";
-                console.log("dragend hand card");
             }
         }, true); // Use capture phase
 
@@ -147,12 +150,14 @@ const manualPlay = {
             // Character slots are the actual drop targets
             const charSlot = e.target.closest(".character-slot");
             if (charSlot) {
+                console.log("DRAGOVER character-slot");
                 zone = charSlot.parentElement; // Get the character-area
             }
             
             // Or stage/trash areas
             if (!zone) {
                 zone = e.target.closest(".stage-area, .trash-area");
+                if (zone) console.log("DRAGOVER zone:", zone.className);
             }
             
             if (zone) {
@@ -171,15 +176,21 @@ const manualPlay = {
         }, false);
 
         document.addEventListener("drop", (e) => {
+            console.log("DROP event fired on:", e.target);
             let zone = null;
             const charSlot = e.target.closest(".character-slot");
             if (charSlot) {
+                console.log("DROP on character-slot");
                 zone = charSlot.parentElement;
             }
             if (!zone) {
                 zone = e.target.closest(".character-area, .stage-area, .trash-area");
+                if (zone) console.log("DROP on zone:", zone.className);
             }
-            if (!zone) return;
+            if (!zone) {
+                console.log("No zone found for drop");
+                return;
+            }
             
             e.preventDefault();
             e.stopPropagation();
@@ -189,13 +200,16 @@ const manualPlay = {
             const playerKey = e.dataTransfer.getData("playerKey");
             const fromHand = e.dataTransfer.getData("fromHand") === "true";
             
-            console.log("DROP:", cardInstanceId, playerKey, "zone:", zone.className, "fromHand:", fromHand);
+            console.log("✓ DROP:", {cardInstanceId, playerKey, zone: zone.className, fromHand});
             
-            if (!cardInstanceId || !playerKey) return;
+            if (!cardInstanceId || !playerKey) {
+                console.log("✗ Missing data:", {cardInstanceId, playerKey});
+                return;
+            }
             
             const player = gameState[playerKey];
             if (!player) {
-                console.log("No player found");
+                console.log("✗ No player found for", playerKey);
                 return;
             }
             
@@ -204,9 +218,13 @@ const manualPlay = {
             if (fromHand) {
                 // Find and remove from hand
                 const cardIndex = player.hand.findIndex(c => c.instanceId === cardInstanceId);
-                if (cardIndex === -1) return;
+                if (cardIndex === -1) {
+                    console.log("✗ Card not found in hand");
+                    return;
+                }
                 card = player.hand[cardIndex];
                 player.hand.splice(cardIndex, 1);
+                console.log("✓ Found card in hand:", card.name);
             } else {
                 // Find from board and remove
                 for (let i = 0; i < player.characters.length; i++) {
@@ -229,25 +247,28 @@ const manualPlay = {
                 }
             }
             
-            if (!card) return;
+            if (!card) {
+                console.log("✗ Card not found");
+                return;
+            }
             
             // Add to zone
             if (zone.classList.contains("character-area") || zone.closest(".character-area")) {
                 const slotIndex = player.characters.findIndex(c => !c);
                 if (slotIndex === -1) {
-                    // No empty slots, put back
+                    console.log("✗ No empty character slots");
                     if (fromHand) player.hand.push(card);
                     return;
                 }
-                console.log("Adding to character slot", slotIndex);
+                console.log("✓ Adding to character slot", slotIndex);
                 player.characters[slotIndex] = card;
                 window.renderCharacters?.();
             } else if (zone.classList.contains("stage-area")) {
-                console.log("Adding to stage");
+                console.log("✓ Adding to stage");
                 player.stage = card;
                 window.renderStages?.();
             } else if (zone.classList.contains("trash-area")) {
-                console.log("Adding to trash");
+                console.log("✓ Adding to trash");
                 if (!player.trash) player.trash = [];
                 player.trash.push(card);
                 window.renderTrash?.();
@@ -259,7 +280,7 @@ const manualPlay = {
                 window.renderCharacters?.();
             }
             
-            console.log("Drop successful");
+            console.log("✓ Drop completed successfully");
         }, false);
 
         // Drag board cards back to hand
