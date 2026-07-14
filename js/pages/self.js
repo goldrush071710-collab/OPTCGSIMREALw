@@ -1804,9 +1804,9 @@ function renderFloatingDon() {
                 el.style.left = don.x + "px";
                 el.style.top = don.y + "px";
                 
-                // Ensure context menu handler is attached
+                // Ensure context menu handler is attached to both div and img
                 if (!el.dataset.hasContextMenu) {
-                    el.oncontextmenu = (event) => {
+                    const handleRightClick = (event) => {
                         event.preventDefault();
                         event.stopPropagation();
                         
@@ -1817,6 +1817,13 @@ function renderFloatingDon() {
                         el.remove();
                         window.addGameLog?.(`DON!! returned to deck`);
                     };
+                    
+                    el.oncontextmenu = handleRightClick;
+                    // Also attach to img in case it has pointer-events: none
+                    const img = el.querySelector("img");
+                    if (img) {
+                        img.oncontextmenu = handleRightClick;
+                    }
                     el.dataset.hasContextMenu = "true";
                 }
             } else {
@@ -1855,8 +1862,8 @@ function renderFloatingDon() {
                 img.style.borderRadius = "8px";
                 img.draggable = false;
                 
-                // Right-click to return to DON deck
-                div.oncontextmenu = (event) => {
+                // Right-click to return to DON deck (on both div and img)
+                const handleRightClick = (event) => {
                     event.preventDefault();
                     event.stopPropagation();
                     
@@ -1867,6 +1874,9 @@ function renderFloatingDon() {
                     div.remove();
                     window.addGameLog?.(`DON!! returned to deck`);
                 };
+                
+                div.oncontextmenu = handleRightClick;
+                img.oncontextmenu = handleRightClick;
                 
                 div.appendChild(img);
                 document.querySelector(".game-board").appendChild(div);
@@ -1902,8 +1912,8 @@ function renderFloatingDon() {
                 img.style.borderRadius = "8px";
                 img.draggable = false;
                 
-                // Right-click to return to DON deck
-                div.oncontextmenu = (event) => {
+                // Right-click to return to DON deck (on both div and img)
+                const handleRightClick = (event) => {
                     event.preventDefault();
                     event.stopPropagation();
                     
@@ -1914,6 +1924,9 @@ function renderFloatingDon() {
                     div.remove();
                     window.addGameLog?.(`DON!! returned to deck`);
                 };
+                
+                div.oncontextmenu = handleRightClick;
+                img.oncontextmenu = handleRightClick;
                 
                 div.appendChild(img);
                 document.querySelector(".game-board").appendChild(div);
@@ -2134,7 +2147,8 @@ function renderDonDeck(player, areaId) {
     symbol.appendChild(glyph);
     
     // Click to add DON from deck to field
-    const handleClick = () => {
+    const handleClick = (event) => {
+        event.stopPropagation();
         if (player.donDeck > 0 && player.don < 10) {
             player.donDeck--;
             player.don++;
@@ -2146,8 +2160,8 @@ function renderDonDeck(player, areaId) {
         }
     };
     
+    // Only add handler to symbol, not donDeckArea (avoid duplicate handlers)
     symbol.addEventListener("click", handleClick);
-    donDeckArea.addEventListener("click", handleClick);
     
     donDeckArea.appendChild(symbol);
     donDeckArea.appendChild(count);
