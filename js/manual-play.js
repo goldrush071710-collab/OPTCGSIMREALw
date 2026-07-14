@@ -120,16 +120,24 @@ const manualPlay = {
         document.addEventListener("dragstart", (e) => {
             const handCard = e.target.closest(".hand-card");
             if (handCard) {
+                e.preventDefault();
+                console.log("dragstart on:", handCard.id);
                 e.dataTransfer.effectAllowed = "move";
-                e.dataTransfer.setData("cardElement", handCard.id);
+                e.dataTransfer.setData("cardId", handCard.id);
+                e.dataTransfer.setData("text/html", handCard.innerHTML);
                 handCard.style.opacity = "0.5";
+                handCard.style.cursor = "grabbing";
             }
-        });
+        }, true); // Use capture phase
 
         document.addEventListener("dragend", (e) => {
             const handCard = e.target.closest(".hand-card");
-            if (handCard) handCard.style.opacity = "1";
-        });
+            if (handCard) {
+                handCard.style.opacity = "1";
+                handCard.style.cursor = "grab";
+                console.log("dragend");
+            }
+        }, true); // Use capture phase
 
         // Drop zones for hand cards
         const dropZones = document.querySelectorAll(".character-area, .stage-area, .don-area, .trash-area");
@@ -137,21 +145,23 @@ const manualPlay = {
             zone.addEventListener("dragover", (e) => {
                 e.preventDefault();
                 e.dataTransfer.dropEffect = "move";
-                zone.style.background = "rgba(74, 144, 226, 0.3)";
+                zone.style.background = "rgba(74, 144, 226, 0.5)";
                 zone.style.borderRadius = "4px";
-            });
+            }, false);
 
             zone.addEventListener("dragleave", (e) => {
                 if (e.target === zone) {
                     zone.style.background = "";
                 }
-            });
+            }, false);
 
             zone.addEventListener("drop", (e) => {
                 e.preventDefault();
+                e.stopPropagation();
                 zone.style.background = "";
                 
-                const cardId = e.dataTransfer.getData("cardElement");
+                const cardId = e.dataTransfer.getData("cardId");
+                console.log("Drop detected, cardId:", cardId);
                 if (cardId) {
                     const cardElement = document.getElementById(cardId);
                     if (cardElement) {
@@ -160,7 +170,7 @@ const manualPlay = {
                         console.log("Card moved to zone:", zone.className);
                     }
                 }
-            });
+            }, false);
         });
 
         // Double-tap to rest/untap cards (only on board, not in hand)
@@ -170,6 +180,14 @@ const manualPlay = {
             if (boardCard) {
                 boardCard.classList.toggle("rested");
                 console.log("Card rested toggled");
+            }
+        });
+        
+        // Prevent text selection on hand cards
+        document.addEventListener("mousedown", (e) => {
+            const handCard = e.target.closest(".hand-card");
+            if (handCard && e.button === 0) { // Left mouse button
+                e.preventDefault();
             }
         });
     },

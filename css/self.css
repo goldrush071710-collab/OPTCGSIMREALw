@@ -1052,6 +1052,9 @@ body {
     padding: 0;
 
     position: relative;
+    
+    user-select: none;
+    cursor: grab;
 }
 
 .hand-card.card-drawn-animation {
