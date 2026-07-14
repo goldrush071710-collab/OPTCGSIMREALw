@@ -40,34 +40,77 @@ const manualPlay = {
     },
 
     setupEventListeners() {
+        console.log("Setting up event listeners...");
+        
         // Settings toggles
-        document.getElementById("autoDonToggle")?.addEventListener("change", (e) => {
+        const autoDonToggle = document.getElementById("autoDonToggle");
+        console.log("autoDonToggle:", autoDonToggle);
+        autoDonToggle?.addEventListener("change", (e) => {
+            console.log("autoDonToggle changed:", e.target.checked);
             this.state.settings.autoDon = e.target.checked;
             this.saveSettings();
         });
 
-        document.getElementById("autoLifeToggle")?.addEventListener("change", (e) => {
+        const autoLifeToggle = document.getElementById("autoLifeToggle");
+        console.log("autoLifeToggle:", autoLifeToggle);
+        autoLifeToggle?.addEventListener("change", (e) => {
+            console.log("autoLifeToggle changed:", e.target.checked);
             this.state.settings.autoLife = e.target.checked;
             this.saveSettings();
         });
 
         // Tools
-        document.getElementById("drawArrowTool")?.addEventListener("click", () => this.toggleArrowMode());
-        document.getElementById("resetArrowsTool")?.addEventListener("click", () => this.resetArrows());
-        document.getElementById("restandAllTool")?.addEventListener("click", () => this.restandAllCards());
-        document.getElementById("addNoteTool")?.addEventListener("click", () => this.toggleNoteMode());
-        document.getElementById("clearNotesTool")?.addEventListener("click", () => this.clearAllNotes());
-        document.getElementById("undoTool")?.addEventListener("click", () => this.undo());
+        const drawArrowTool = document.getElementById("drawArrowTool");
+        console.log("drawArrowTool:", drawArrowTool);
+        drawArrowTool?.addEventListener("click", () => this.toggleArrowMode());
+        
+        const resetArrowsTool = document.getElementById("resetArrowsTool");
+        console.log("resetArrowsTool:", resetArrowsTool);
+        resetArrowsTool?.addEventListener("click", () => this.resetArrows());
+        
+        const restandAllTool = document.getElementById("restandAllTool");
+        console.log("restandAllTool:", restandAllTool);
+        restandAllTool?.addEventListener("click", () => this.restandAllCards());
+        
+        const addNoteTool = document.getElementById("addNoteTool");
+        console.log("addNoteTool:", addNoteTool);
+        addNoteTool?.addEventListener("click", () => this.toggleNoteMode());
+        
+        const clearNotesTool = document.getElementById("clearNotesTool");
+        console.log("clearNotesTool:", clearNotesTool);
+        clearNotesTool?.addEventListener("click", () => this.clearAllNotes());
+        
+        const undoTool = document.getElementById("undoTool");
+        console.log("undoTool:", undoTool);
+        undoTool?.addEventListener("click", () => this.undo());
 
         // Life controls
-        document.getElementById("lifeMinus1")?.addEventListener("click", () => this.adjustLife(-1));
-        document.getElementById("lifePlus1")?.addEventListener("click", () => this.adjustLife(1));
-        document.getElementById("lifeMinus5")?.addEventListener("click", () => this.adjustLife(-5));
-        document.getElementById("lifePlus5")?.addEventListener("click", () => this.adjustLife(5));
-        document.getElementById("lifeDisplay")?.addEventListener("click", () => this.promptLife());
+        const lifeMinus1 = document.getElementById("lifeMinus1");
+        console.log("lifeMinus1:", lifeMinus1);
+        lifeMinus1?.addEventListener("click", () => this.adjustLife(-1));
+        
+        const lifePlus1 = document.getElementById("lifePlus1");
+        console.log("lifePlus1:", lifePlus1);
+        lifePlus1?.addEventListener("click", () => this.adjustLife(1));
+        
+        const lifeMinus5 = document.getElementById("lifeMinus5");
+        console.log("lifeMinus5:", lifeMinus5);
+        lifeMinus5?.addEventListener("click", () => this.adjustLife(-5));
+        
+        const lifePlus5 = document.getElementById("lifePlus5");
+        console.log("lifePlus5:", lifePlus5);
+        lifePlus5?.addEventListener("click", () => this.adjustLife(5));
+        
+        const lifeDisplay = document.getElementById("lifeDisplay");
+        console.log("lifeDisplay:", lifeDisplay);
+        lifeDisplay?.addEventListener("click", () => this.promptLife());
 
         // Turn control
-        document.getElementById("nextTurnBtn")?.addEventListener("click", () => this.nextTurn());
+        const nextTurnBtn = document.getElementById("nextTurnBtn");
+        console.log("nextTurnBtn:", nextTurnBtn);
+        nextTurnBtn?.addEventListener("click", () => this.nextTurn());
+        
+        console.log("Event listeners setup complete");
     },
 
     setupCardInteractions() {
@@ -186,7 +229,15 @@ const manualPlay = {
     }
 };
 
-// Initialize when page loads
-window.addEventListener("DOMContentLoaded", () => {
-    setTimeout(() => manualPlay.init(), 500);
-});
+// Initialize immediately and also on DOMContentLoaded as backup
+function initManualPlay() {
+    console.log("manualPlay init called");
+    manualPlay.init();
+}
+
+if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initManualPlay);
+} else {
+    // DOM already loaded
+    setTimeout(initManualPlay, 100);
+}
