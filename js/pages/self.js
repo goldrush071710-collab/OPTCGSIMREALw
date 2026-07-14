@@ -1422,12 +1422,22 @@ function autoStartSelfMatch() {
     gameState.currentPhase = "main";
     gameState.turnNumber = 1;
 
+    // Draw initial 7 cards for each player
+    for (let i = 0; i < 7; i++) {
+        if (gameState.player1.deck.length > 0) {
+            gameState.player1.hand.push(gameState.player1.deck.shift());
+        }
+        if (gameState.player2.deck.length > 0) {
+            gameState.player2.hand.push(gameState.player2.deck.shift());
+        }
+    }
+
     renderDecks();
     renderHands();
     renderCharacters();
     updateDonDisplay();
     
-    addGameLog("Game started! Player 1 goes first.");
+    addGameLog("Game started! Player 1 goes first. Both players drew 7 cards.");
 }
 
 function showDiceRollAnimation(player1Roll, player2Roll, winner) {
