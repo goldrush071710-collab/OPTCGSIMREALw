@@ -9,6 +9,11 @@ const manualBoardRenderer = {
         gameBoard.classList.add("manual-board");
         gameBoard.innerHTML = this.createBoardHTML();
         
+        // Initialize manual gameplay system
+        if (manualGameplay) {
+            manualGameplay.init();
+        }
+        
         // Setup drag/drop on all zones
         this.setupZoneDragDrop();
         

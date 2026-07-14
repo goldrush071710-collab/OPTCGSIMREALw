@@ -131,8 +131,8 @@
 
 /* Life Tracker */
 .life-tracker {
-    background: rgba(217, 83, 79, 0.1);
-    border: 2px solid #d9534f;
+    background: rgba(74, 144, 226, 0.1);
+    border: 2px solid #4a90e2;
     border-radius: 4px;
     padding: 8px;
     text-align: center;
@@ -148,7 +148,7 @@
 .life-display {
     font-size: 24px;
     font-weight: bold;
-    color: #d9534f;
+    color: #4a90e2;
     margin-bottom: 6px;
     cursor: pointer;
     user-select: none;
@@ -156,7 +156,7 @@
 }
 
 .life-display:hover {
-    color: #ff7f7f;
+    color: #6ba3ff;
 }
 
 .life-controls {
@@ -168,7 +168,7 @@
 
 .life-btn {
     padding: 4px 2px;
-    background: #d9534f;
+    background: #4a90e2;
     color: white;
     border: none;
     border-radius: 2px;
@@ -178,7 +178,7 @@
 }
 
 .life-btn:hover {
-    background: #c9302c;
+    background: #357abd;
 }
 
 .life-btn:active {
@@ -199,34 +199,6 @@
     color: #999;
     text-transform: uppercase;
     margin-bottom: 4px;
-}
-
-.phase-display {
-    font-size: 13px;
-    font-weight: bold;
-    color: #5cb85c;
-    margin-bottom: 6px;
-}
-
-.end-turn-btn {
-    width: 100%;
-    padding: 6px;
-    background: #5cb85c;
-    color: white;
-    border: none;
-    border-radius: 3px;
-    font-size: 11px;
-    font-weight: bold;
-    cursor: pointer;
-    transition: all 0.2s;
-}
-
-.end-turn-btn:hover {
-    background: #4cae4c;
-}
-
-.end-turn-btn:active {
-    transform: scale(0.95);
 }
 
 /* Card Notes Overlay */

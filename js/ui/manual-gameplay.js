@@ -4,7 +4,7 @@
 const manualGameplay = {
     // State management
     state: {
-        life: 20,
+        life: 0,
         currentPhase: "Your Turn",
         selectedCard: null,
         arrowMode: false,
@@ -60,9 +60,6 @@ const manualGameplay = {
         document.getElementById("lifeMinus5")?.addEventListener("click", () => this.adjustLife(-5));
         document.getElementById("lifePlus5")?.addEventListener("click", () => this.adjustLife(5));
         document.getElementById("lifeDisplay")?.addEventListener("click", () => this.promptLife());
-
-        // Turn control
-        document.getElementById("endTurnBtn")?.addEventListener("click", () => this.endTurn());
     },
 
     // Drag and drop setup

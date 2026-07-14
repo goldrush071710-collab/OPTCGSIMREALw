@@ -2746,7 +2746,21 @@ function renderGame() {
   if (el.turnBadge) el.turnBadge.textContent = `Turn ${state.game.turn} - ${state.game[state.game.active].name}`;
   if (el.phaseStatus) el.phaseStatus.textContent = `Turn ${state.game.turn} - ${state.game[state.game.active].name} - Main Phase`;
   setGameLog(state.game.log);
-  el.gameBoard.innerHTML = renderPracticeBoard(state.game);
+  
+  // Use manual board renderer for gameplay
+  if (manualBoardRenderer && window.manualBoardRenderer) {
+    manualBoardRenderer.renderGameBoard(state.game);
+    // Populate hand cards
+    const handContainer = document.getElementById("handCards");
+    if (handContainer && state.game.player && state.game.player.hand) {
+      handContainer.innerHTML = state.game.player.hand
+        .map(card => manualBoardRenderer.createCardElement(card, "hand"))
+        .join("");
+    }
+  } else {
+    // Fallback to old board if manual renderer not loaded
+    el.gameBoard.innerHTML = renderPracticeBoard(state.game);
+  }
 }
 
 function renderPracticeSetup() {
