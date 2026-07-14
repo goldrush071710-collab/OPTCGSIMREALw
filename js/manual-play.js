@@ -164,62 +164,183 @@ const manualPlay = {
                 const playerKey = e.dataTransfer.getData("playerKey");
                 console.log("=== DROP EVENT ===");
                 console.log("cardInstanceId:", cardInstanceId, "playerKey:", playerKey, "zone.id:", zone.id);
-                console.log("gameState:", gameState);
                 
                 if (!cardInstanceId || !playerKey) {
                     console.log("Missing cardInstanceId or playerKey, returning");
                     return;
                 }
                 
-                // Get the current player based on hand owner
                 const player = gameState[playerKey];
-                console.log("player:", player);
                 if (!player) {
                     console.log("No player found for", playerKey);
                     return;
                 }
                 
-                // Find and remove card from hand
-                console.log("player.hand:", player.hand);
-                const cardIndex = player.hand.findIndex(c => c.instanceId === cardInstanceId);
-                console.log("cardIndex:", cardIndex);
-                if (cardIndex === -1) {
-                    console.log("Card not found in hand");
-                    return;
+                // Try to find card in hand first
+                let cardIndex = player.hand.findIndex(c => c.instanceId === cardInstanceId);
+                let card = null;
+                let fromHand = true;
+                
+                if (cardIndex !== -1) {
+                    // Card is in hand
+                    card = player.hand[cardIndex];
+                    player.hand.splice(cardIndex, 1);
+                    console.log("Found card in hand, removed it");
+                } else {
+                    console.log("Card not in hand, might be on board");
+                    fromHand = false;
                 }
                 
-                const card = player.hand[cardIndex];
-                console.log("card:", card);
-                player.hand.splice(cardIndex, 1);
-                console.log("Removed from hand, hand now:", player.hand);
-                
-                // Re-render hand to remove the card from display
-                console.log("Calling renderHands");
-                window.renderHands?.();
-                
                 // Add to appropriate zone based on zone ID
-                if (zone.id === `${playerKey}StageArea`) {
-                    console.log("Adding to stage");
-                    player.stage = card; // Stage is single card
-                    console.log("Calling renderStages");
+                if (zone.id === `${playerKey}CharacterArea`) {
+                    if (!card) {
+                        console.log("Can't find card in hand for character area");
+                        return;
+                    }
+                    // Find first empty character slot
+                    const slotIndex = player.characters.findIndex(c => !c);
+                    if (slotIndex === -1) {
+                        console.log("No empty character slots");
+                        player.hand.push(card); // Put back
+                        window.renderHands?.();
+                        return;
+                    }
+                    player.characters[slotIndex] = card;
+                    console.log("Added to character slot", slotIndex);
+                    window.renderCharacters?.();
+                } else if (zone.id === `${playerKey}StageArea`) {
+                    if (!card) {
+                        console.log("Can't find card in hand for stage area");
+                        return;
+                    }
+                    player.stage = card;
+                    console.log("Added to stage");
                     window.renderStages?.();
                 } else if (zone.id === `${playerKey}TrashArea`) {
-                    console.log("Adding to trash");
+                    if (!card) {
+                        console.log("Can't find card in hand for trash area");
+                        return;
+                    }
                     if (!player.trash) player.trash = [];
                     player.trash.push(card);
-                    console.log("Trash now:", player.trash);
-                    console.log("Calling renderTrash");
+                    console.log("Added to trash");
                     window.renderTrash?.();
-                } else {
-                    console.log("Zone not recognized:", zone.id);
-                    player.hand.push(card); // Put it back
+                }
+                
+                // Re-render hand if card came from hand
+                if (fromHand) {
                     window.renderHands?.();
-                    return;
                 }
                 
                 console.log("Drop completed");
             }, false);
         });
+        
+        // Also allow dragging cards FROM zones back TO hand
+        document.addEventListener("dragstart", (e) => {
+            const boardCard = e.target.closest(".board-card-img, .deck-card-img");
+            if (boardCard) {
+                const slot = boardCard.closest(".character-slot");
+                const stageArea = boardCard.closest(".stage-area");
+                const trashArea = boardCard.closest(".trash-area");
+                
+                // Only allow dragging from character slots, stage, or trash
+                if (slot || stageArea || trashArea) {
+                    // Get player and card info from attributes
+                    const playerKey = boardCard.getAttribute("data-player");
+                    const player = gameState[playerKey];
+                    
+                    let card = null;
+                    if (slot) {
+                        // Character slot
+                        const slotIndex = parseInt(slot.getAttribute("data-slot"));
+                        card = player.characters[slotIndex];
+                    } else if (stageArea) {
+                        // Stage area
+                        card = player.stage;
+                    } else if (trashArea) {
+                        // Trash - find by clicking position or just take first
+                        card = player.trash[0];
+                    }
+                    
+                    if (card) {
+                        console.log("Dragging board card:", card.instanceId);
+                        e.dataTransfer.effectAllowed = "move";
+                        e.dataTransfer.setData("cardInstanceId", card.instanceId);
+                        e.dataTransfer.setData("playerKey", playerKey);
+                        e.dataTransfer.setData("text/html", boardCard.parentElement.innerHTML);
+                        boardCard.style.opacity = "0.5";
+                    }
+                }
+            }
+        }, true);
+        
+        // Hand area drop for board cards
+        const handArea = document.querySelector(".hand");
+        if (handArea) {
+            handArea.addEventListener("dragover", (e) => {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = "move";
+                handArea.style.background = "rgba(74, 144, 226, 0.3)";
+            }, false);
+            
+            handArea.addEventListener("dragleave", (e) => {
+                if (e.target === handArea) {
+                    handArea.style.background = "";
+                }
+            }, false);
+            
+            handArea.addEventListener("drop", (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                handArea.style.background = "";
+                
+                const cardInstanceId = e.dataTransfer.getData("cardInstanceId");
+                const playerKey = e.dataTransfer.getData("playerKey");
+                console.log("=== DROP TO HAND ===");
+                console.log("cardInstanceId:", cardInstanceId, "playerKey:", playerKey);
+                
+                if (!cardInstanceId || !playerKey) return;
+                
+                const player = gameState[playerKey];
+                if (!player) return;
+                
+                let card = null;
+                
+                // Try character slots
+                for (let i = 0; i < player.characters.length; i++) {
+                    if (player.characters[i] && player.characters[i].instanceId === cardInstanceId) {
+                        card = player.characters[i];
+                        player.characters[i] = null;
+                        break;
+                    }
+                }
+                
+                // Try stage
+                if (!card && player.stage && player.stage.instanceId === cardInstanceId) {
+                    card = player.stage;
+                    player.stage = null;
+                }
+                
+                // Try trash
+                if (!card) {
+                    const trashIndex = player.trash.findIndex(c => c.instanceId === cardInstanceId);
+                    if (trashIndex !== -1) {
+                        card = player.trash[trashIndex];
+                        player.trash.splice(trashIndex, 1);
+                    }
+                }
+                
+                if (card) {
+                    player.hand.push(card);
+                    window.renderHands?.();
+                    window.renderCharacters?.();
+                    window.renderStages?.();
+                    window.renderTrash?.();
+                    console.log("Card returned to hand");
+                }
+            }, false);
+        }
 
         // Double-tap to rest/untap cards (board cards)
         document.addEventListener("dblclick", (e) => {
