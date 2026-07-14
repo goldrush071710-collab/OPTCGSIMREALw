@@ -623,8 +623,16 @@ const manualPlay = {
             }
         };
 
-        // Double-tap to rest/untap cards (board cards)
+        // Double-tap to rest/untap cards (board cards and DON)
         document.addEventListener("dblclick", (e) => {
+            // Allow resting DON cards
+            const donCard = e.target.closest(".don-card-img");
+            if (donCard && !donCard.classList.contains("selected-don")) {
+                donCard.classList.toggle("rested-don");
+                console.log("DON card rested toggled");
+                return;
+            }
+            
             // Allow resting any board card (leader, character, etc)
             const boardCard = e.target.closest(".board-leader-card, .board-character-card, .character-card");
             if (boardCard) {

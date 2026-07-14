@@ -800,6 +800,12 @@ body {
     display: none !important;
 }
 
+.don-area::before,
+.don-area::after {
+    display: none !important;
+    content: "" !important;
+}
+
 .don-card-img {
     width: 110px;
     height: 154px;
