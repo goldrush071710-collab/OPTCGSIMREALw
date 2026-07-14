@@ -36,6 +36,14 @@
     margin-left: 150px;
 }
 
+/* Back to Lobby button positioning */
+.btn-back {
+    position: fixed;
+    top: 10px;
+    left: 160px;
+    z-index: 99;
+}
+
 /* Toggles Section */
 .sidebar-toggles {
     display: flex;

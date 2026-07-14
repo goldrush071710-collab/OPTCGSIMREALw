@@ -1414,11 +1414,20 @@ function autoStartSelfMatch() {
         return;
     }
 
-    const phaseButton = document.getElementById("phaseButton");
-    const phaseInfo = createPhaseLogProxy();
-
+    // Auto-start: Player 1 goes first
     gameState.diceWinner = gameState.player1;
-    selectTurnOrder("first", phaseButton, phaseInfo);
+    gameState.firstPlayer = gameState.player1;
+    gameState.secondPlayer = gameState.player2;
+    gameState.currentPlayer = gameState.player1;
+    gameState.currentPhase = "main";
+    gameState.turnNumber = 1;
+
+    renderDecks();
+    renderHands();
+    renderCharacters();
+    updateDonDisplay();
+    
+    addGameLog("Game started! Player 1 goes first.");
 }
 
 function showDiceRollAnimation(player1Roll, player2Roll, winner) {

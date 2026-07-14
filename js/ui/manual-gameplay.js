@@ -11,9 +11,7 @@ const manualGameplay = {
         arrowMode: false,
         noteMode: false,
         settings: {
-            autoDraw: false,
             autoDon: false,
-            autoHandDraw: false,
             autoLife: false
         },
         actions: [], // for undo
@@ -25,9 +23,30 @@ const manualGameplay = {
     // Initialize the manual gameplay system
     init() {
         console.log("Initializing manual gameplay system...");
+        this.loadSettings();
         this.setupEventListeners();
         this.setupDragDrop();
+        this.setupCardDoubleClickRest();
         this.updateDisplay();
+    },
+
+    loadSettings() {
+        const saved = localStorage.getItem("manualGameplaySettings");
+        if (saved) {
+            try {
+                const settings = JSON.parse(saved);
+                this.state.settings = { ...this.state.settings, ...settings };
+                // Update checkboxes to reflect saved state
+                document.getElementById("autoDonToggle").checked = this.state.settings.autoDon;
+                document.getElementById("autoLifeToggle").checked = this.state.settings.autoLife;
+            } catch (e) {
+                console.error("Failed to load settings", e);
+            }
+        }
+    },
+
+    saveSettings() {
+        localStorage.setItem("manualGameplaySettings", JSON.stringify(this.state.settings));
     },
 
     // Setup all event listeners
@@ -35,20 +54,14 @@ const manualGameplay = {
         const self = this;
 
         // Toggles
-        document.getElementById("autoDrawToggle")?.addEventListener("change", (e) => {
-            this.state.settings.autoDraw = e.target.checked;
-            this.logAction("toggled auto draw");
-        });
         document.getElementById("autoDonToggle")?.addEventListener("change", (e) => {
             this.state.settings.autoDon = e.target.checked;
+            this.saveSettings();
             this.logAction("toggled auto don");
-        });
-        document.getElementById("autoHandDrawToggle")?.addEventListener("change", (e) => {
-            this.state.settings.autoHandDraw = e.target.checked;
-            this.logAction("toggled auto hand draw");
         });
         document.getElementById("autoLifeToggle")?.addEventListener("change", (e) => {
             this.state.settings.autoLife = e.target.checked;
+            this.saveSettings();
             this.logAction("toggled auto life");
         });
 
