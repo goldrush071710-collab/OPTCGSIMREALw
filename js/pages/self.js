@@ -1839,6 +1839,19 @@ function renderFloatingDon() {
                 img.style.borderRadius = "8px";
                 img.draggable = false;
                 
+                // Right-click to return to DON deck
+                div.oncontextmenu = (event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    
+                    const player = gameState.player1;
+                    player.don++;
+                    gameState.player1.floatingDon = gameState.player1.floatingDon.filter(d => d.instanceId !== don.instanceId);
+                    window.updateDonDisplay?.();
+                    div.remove();
+                    window.addGameLog?.(`DON!! returned to deck`);
+                };
+                
                 div.appendChild(img);
                 document.querySelector(".game-board").appendChild(div);
             }
@@ -1872,6 +1885,19 @@ function renderFloatingDon() {
                 img.style.pointerEvents = "none";
                 img.style.borderRadius = "8px";
                 img.draggable = false;
+                
+                // Right-click to return to DON deck
+                div.oncontextmenu = (event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    
+                    const player = gameState.player2;
+                    player.don++;
+                    gameState.player2.floatingDon = gameState.player2.floatingDon.filter(d => d.instanceId !== don.instanceId);
+                    window.updateDonDisplay?.();
+                    div.remove();
+                    window.addGameLog?.(`DON!! returned to deck`);
+                };
                 
                 div.appendChild(img);
                 document.querySelector(".game-board").appendChild(div);
@@ -2074,10 +2100,12 @@ function renderDonDeck(player, areaId) {
     if (!donDeckArea) return;
 
     donDeckArea.innerHTML = "";
+    donDeckArea.style.cursor = "pointer";
 
     const symbol = document.createElement("div");
     symbol.className = "don-deck-symbol";
-    symbol.title = `${player.donDeck} DON!! left in deck`;
+    symbol.title = `${player.donDeck} DON!! left in deck - Click to add DON to field`;
+    symbol.style.cursor = "pointer";
 
     const glyph = document.createElement("span");
     glyph.className = "don-deck-glyph";
@@ -2088,6 +2116,21 @@ function renderDonDeck(player, areaId) {
     count.textContent = player.donDeck;
 
     symbol.appendChild(glyph);
+    
+    // Click to add DON from deck to field
+    const handleClick = () => {
+        if (player.donDeck > 0) {
+            player.donDeck--;
+            player.don++;
+            window.updateDonDisplay?.();
+            window.renderDonDecks?.();
+            window.addGameLog?.(`Added DON to field`);
+        }
+    };
+    
+    symbol.addEventListener("click", handleClick);
+    donDeckArea.addEventListener("click", handleClick);
+    
     donDeckArea.appendChild(symbol);
     donDeckArea.appendChild(count);
 }
@@ -3060,31 +3103,89 @@ function showTrashViewer(player) {
     const cardGrid = document.createElement("div");
     cardGrid.className = "look-top-card-grid trash-viewer-grid";
 
-    [...player.trash].reverse().forEach(card => {
+    [...player.trash].reverse().forEach((card, displayIndex) => {
         const cardFrame = document.createElement("div");
         cardFrame.className = "look-top-card-button trash-viewer-card";
-        cardFrame.title = "Click to inspect";
-        cardFrame.addEventListener("click", (event) => {
-            event.stopPropagation();
-            showSearchCardImagePopup(card);
-        });
+        cardFrame.style.position = "relative";
+        cardFrame.style.display = "flex";
+        cardFrame.style.flexDirection = "column";
+        cardFrame.style.backgroundColor = "#222";
+        cardFrame.style.border = "1px solid #666";
+        cardFrame.style.borderRadius = "4px";
+        cardFrame.style.overflow = "visible";
 
         const img = document.createElement("img");
         img.src = card.image;
         img.alt = card.name;
         img.className = "look-top-card-img";
         img.setAttribute("data-card-image", card.image);
+        img.style.width = "120px";
+        img.style.height = "180px";
+        img.style.objectFit = "cover";
         img.addEventListener("click", (event) => {
             event.stopPropagation();
             showSearchCardImagePopup(card);
         });
 
-        const name = document.createElement("span");
-        name.className = "look-top-card-name";
-        name.textContent = card.name;
+        const cardButtons = document.createElement("div");
+        cardButtons.style.display = "flex";
+        cardButtons.style.flexDirection = "column";
+        cardButtons.style.gap = "4px";
+        cardButtons.style.padding = "6px";
+        cardButtons.style.backgroundColor = "#222";
+
+        // Send to Hand button
+        const handBtn = document.createElement("button");
+        handBtn.textContent = "→ Hand";
+        handBtn.style.padding = "6px 10px";
+        handBtn.style.fontSize = "11px";
+        handBtn.style.backgroundColor = "#FF9800";
+        handBtn.style.color = "white";
+        handBtn.style.border = "none";
+        handBtn.style.borderRadius = "2px";
+        handBtn.style.cursor = "pointer";
+        handBtn.style.flex = "1";
+        handBtn.onmouseover = () => handBtn.style.backgroundColor = "#F57C00";
+        handBtn.onmouseout = () => handBtn.style.backgroundColor = "#FF9800";
+        handBtn.onclick = () => {
+            const currentIndex = player.trash.indexOf(card);
+            if (currentIndex === -1) return;
+            player.hand.push(card);
+            player.trash.splice(currentIndex, 1);
+            window.renderHands?.();
+            window.renderTrash?.();
+            removeTrashViewer();
+            addGameLog(`Card moved to ${player.name}'s hand`);
+        };
+        cardButtons.appendChild(handBtn);
+
+        // Send to Top Deck button
+        const topBtn = document.createElement("button");
+        topBtn.textContent = "↑ Top Deck";
+        topBtn.style.padding = "6px 10px";
+        topBtn.style.fontSize = "11px";
+        topBtn.style.backgroundColor = "#2196F3";
+        topBtn.style.color = "white";
+        topBtn.style.border = "none";
+        topBtn.style.borderRadius = "2px";
+        topBtn.style.cursor = "pointer";
+        topBtn.style.flex = "1";
+        topBtn.onmouseover = () => topBtn.style.backgroundColor = "#1976D2";
+        topBtn.onmouseout = () => topBtn.style.backgroundColor = "#2196F3";
+        topBtn.onclick = () => {
+            const currentIndex = player.trash.indexOf(card);
+            if (currentIndex === -1) return;
+            player.deck.push(card);
+            player.trash.splice(currentIndex, 1);
+            window.renderDecks?.();
+            window.renderTrash?.();
+            removeTrashViewer();
+            addGameLog(`Card moved to top of ${player.name}'s deck`);
+        };
+        cardButtons.appendChild(topBtn);
 
         cardFrame.appendChild(img);
-        cardFrame.appendChild(name);
+        cardFrame.appendChild(cardButtons);
         cardGrid.appendChild(cardFrame);
     });
 

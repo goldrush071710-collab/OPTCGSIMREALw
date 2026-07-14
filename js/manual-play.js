@@ -122,7 +122,7 @@ const manualPlay = {
         
         // Helper to highlight all zones
         const highlightAllZones = () => {
-            document.querySelectorAll(".character-area, .stage-area, .trash-area, .hand, .don-area, .life-area").forEach(zone => {
+            document.querySelectorAll(".character-area, .stage-area, .trash-area, .hand, .life-area").forEach(zone => {
                 zone.classList.add(highlightClass);
                 zone.style.background = "#4a90e2";
                 zone.style.border = "3px solid #2563eb";
@@ -427,9 +427,10 @@ const manualPlay = {
                         topZone.style.display = "flex";
                         topZone.style.alignItems = "center";
                         topZone.style.justifyContent = "center";
-                        topZone.style.color = "rgba(255, 255, 0, 0.8)";
-                        topZone.style.fontSize = "12px";
+                        topZone.style.color = "white";
+                        topZone.style.fontSize = "14px";
                         topZone.style.fontWeight = "bold";
+                        topZone.style.textShadow = "1px 1px 3px rgba(0, 0, 0, 0.8)";
                         
                         // Bottom half zone
                         const bottomZone = document.createElement("div");
@@ -447,7 +448,8 @@ const manualPlay = {
                         bottomZone.style.display = "flex";
                         bottomZone.style.alignItems = "center";
                         bottomZone.style.justifyContent = "center";
-                        bottomZone.style.color = "rgba(255, 100, 100, 0.8)";
+                        bottomZone.style.color = "white";
+                        bottomZone.style.fontSize = "14px";
                         bottomZone.style.fontSize = "12px";
                         bottomZone.style.fontWeight = "bold";
                         
