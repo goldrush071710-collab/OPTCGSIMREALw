@@ -171,6 +171,7 @@ const manualPlay = {
         document.addEventListener("dragleave", (e) => {
             const zone = e.target.closest(".character-area, .stage-area, .trash-area");
             if (zone && e.target === zone) {
+                console.log("DRAGLEAVE zone:", zone.className);
                 zone.style.background = "";
             }
         }, false);
@@ -351,7 +352,9 @@ const manualPlay = {
         // Hand area drop for board cards
         document.addEventListener("dragover", (e) => {
             const handContainer = e.target.closest(".hand");
-            if (handContainer && e.dataTransfer.getData("fromHand") === "false") {
+            const fromHand = e.dataTransfer.getData("fromHand");
+            if (handContainer && fromHand === "false") {
+                console.log("DRAGOVER hand (from board)");
                 e.preventDefault();
                 e.dataTransfer.dropEffect = "move";
                 handContainer.style.background = "rgba(74, 144, 226, 0.3)";
@@ -361,6 +364,7 @@ const manualPlay = {
         document.addEventListener("dragleave", (e) => {
             const handContainer = e.target.closest(".hand");
             if (handContainer && e.target === handContainer) {
+                console.log("DRAGLEAVE hand");
                 handContainer.style.background = "";
             }
         }, false);
@@ -370,6 +374,8 @@ const manualPlay = {
             if (!handContainer) return;
             if (e.dataTransfer.getData("fromHand") !== "false") return;
             
+            console.log("DROP to hand");
+            
             e.preventDefault();
             e.stopPropagation();
             handContainer.style.background = "";
@@ -377,7 +383,7 @@ const manualPlay = {
             const cardInstanceId = e.dataTransfer.getData("cardInstanceId");
             const playerKey = e.dataTransfer.getData("playerKey");
             
-            console.log("DROP TO HAND:", cardInstanceId, playerKey);
+            console.log("✓ DROP TO HAND:", cardInstanceId, playerKey);
             
             if (!cardInstanceId || !playerKey) return;
             
@@ -390,6 +396,7 @@ const manualPlay = {
                 if (player.characters[i]?.instanceId === cardInstanceId) {
                     card = player.characters[i];
                     player.characters[i] = null;
+                    console.log("✓ Removed from character slot", i);
                     break;
                 }
             }
@@ -397,6 +404,7 @@ const manualPlay = {
             if (!card && player.stage?.instanceId === cardInstanceId) {
                 card = player.stage;
                 player.stage = null;
+                console.log("✓ Removed from stage");
             }
             
             if (!card && player.trash) {
@@ -404,6 +412,7 @@ const manualPlay = {
                 if (idx !== -1) {
                     card = player.trash[idx];
                     player.trash.splice(idx, 1);
+                    console.log("✓ Removed from trash");
                 }
             }
             
@@ -413,7 +422,7 @@ const manualPlay = {
                 window.renderCharacters?.();
                 window.renderStages?.();
                 window.renderTrash?.();
-                console.log("Card returned to hand");
+                console.log("✓ Card returned to hand");
             }
         }, false);
 
