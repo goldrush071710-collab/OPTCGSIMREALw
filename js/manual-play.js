@@ -142,7 +142,19 @@ const manualPlay = {
 
         // Drop zones - use event delegation on document
         document.addEventListener("dragover", (e) => {
-            const zone = e.target.closest(".character-area, .stage-area, .trash-area");
+            let zone = null;
+            
+            // Character slots are the actual drop targets
+            const charSlot = e.target.closest(".character-slot");
+            if (charSlot) {
+                zone = charSlot.parentElement; // Get the character-area
+            }
+            
+            // Or stage/trash areas
+            if (!zone) {
+                zone = e.target.closest(".stage-area, .trash-area");
+            }
+            
             if (zone) {
                 e.preventDefault();
                 e.dataTransfer.dropEffect = "move";
@@ -159,7 +171,14 @@ const manualPlay = {
         }, false);
 
         document.addEventListener("drop", (e) => {
-            const zone = e.target.closest(".character-area, .stage-area, .trash-area");
+            let zone = null;
+            const charSlot = e.target.closest(".character-slot");
+            if (charSlot) {
+                zone = charSlot.parentElement;
+            }
+            if (!zone) {
+                zone = e.target.closest(".character-area, .stage-area, .trash-area");
+            }
             if (!zone) return;
             
             e.preventDefault();
@@ -170,7 +189,7 @@ const manualPlay = {
             const playerKey = e.dataTransfer.getData("playerKey");
             const fromHand = e.dataTransfer.getData("fromHand") === "true";
             
-            console.log("DROP:", cardInstanceId, playerKey, "zone:", zone.className);
+            console.log("DROP:", cardInstanceId, playerKey, "zone:", zone.className, "fromHand:", fromHand);
             
             if (!cardInstanceId || !playerKey) return;
             
@@ -213,19 +232,22 @@ const manualPlay = {
             if (!card) return;
             
             // Add to zone
-            if (zone.classList.contains("character-area")) {
+            if (zone.classList.contains("character-area") || zone.closest(".character-area")) {
                 const slotIndex = player.characters.findIndex(c => !c);
                 if (slotIndex === -1) {
                     // No empty slots, put back
                     if (fromHand) player.hand.push(card);
                     return;
                 }
+                console.log("Adding to character slot", slotIndex);
                 player.characters[slotIndex] = card;
                 window.renderCharacters?.();
             } else if (zone.classList.contains("stage-area")) {
+                console.log("Adding to stage");
                 player.stage = card;
                 window.renderStages?.();
             } else if (zone.classList.contains("trash-area")) {
+                console.log("Adding to trash");
                 if (!player.trash) player.trash = [];
                 player.trash.push(card);
                 window.renderTrash?.();
