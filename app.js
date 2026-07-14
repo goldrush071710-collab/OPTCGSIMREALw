@@ -37,11 +37,8 @@ const state = {
   rotationOnly: false,
   leaderColorsOnly: false,
   searchRenderTimer: null,
-  creationBlocks: [],
-  effectBlockEditor: null,
   editingCardId: "",
-  creationImageData: "",
-  helperSuggestion: ""
+  creationImageData: ""
 };
 
 const el = {
@@ -126,29 +123,6 @@ const el = {
   creationRarity: document.querySelector("#creationRarity"),
   creationKeywords: document.querySelector("#creationKeywords"),
   creationEffectText: document.querySelector("#creationEffectText"),
-  openEffectTutorial: document.querySelector("#openEffectTutorial"),
-  effectTutorialDialog: document.querySelector("#effectTutorialDialog"),
-  closeEffectTutorial: document.querySelector("#closeEffectTutorial"),
-  convertEffectTextToBlocks: document.querySelector("#convertEffectTextToBlocks"),
-  addEffectBlock: document.querySelector("#addEffectBlock"),
-  effectBlockEditor: document.querySelector("#effectBlockEditor"),
-  effectBlockSummary: document.querySelector("#effectBlockSummary"),
-  effectBlockJsonPreview: document.querySelector("#effectBlockJsonPreview"),
-  applyEffectBlockJson: document.querySelector("#applyEffectBlockJson"),
-  effectBlockWarnings: document.querySelector("#effectBlockWarnings"),
-  effectCode: document.querySelector("#effectCode"),
-  codeBlockPalette: document.querySelector("#codeBlockPalette"),
-  compileEffectCode: document.querySelector("#compileEffectCode"),
-  codePreview: document.querySelector("#codePreview"),
-  assistantPrompt: document.querySelector("#assistantPrompt"),
-  askCodeHelper: document.querySelector("#askCodeHelper"),
-  applyHelperSuggestion: document.querySelector("#applyHelperSuggestion"),
-  assistantReply: document.querySelector("#assistantReply"),
-  brickHelperText: document.querySelector("#brickHelperText"),
-  suggestBricks: document.querySelector("#suggestBricks"),
-  brickTypeSelect: document.querySelector("#brickTypeSelect"),
-  addBrick: document.querySelector("#addBrick"),
-  brickList: document.querySelector("#brickList"),
   creationStatus: document.querySelector("#creationStatus"),
   clearCreationForm: document.querySelector("#clearCreationForm"),
   creationImagePreview: document.querySelector("#creationImagePreview"),
@@ -710,92 +684,14 @@ function parseEffectTextToBlocks(effectText, cardNumber) {
 }
 
 function initializeEffectBlockEditor() {
-  const editorFactory = window.CustomEffectV2Ui || window.EffectBlockUi;
-
-  if (state.effectBlockEditor || !el.effectBlockEditor || !editorFactory) {
-    return;
-  }
-
-  state.effectBlockEditor = editorFactory.createEditor({
-    root: el.effectBlockEditor,
-    rawTextInput: el.creationEffectText,
-    convertButton: el.convertEffectTextToBlocks,
-    addEffectButton: el.addEffectBlock,
-    jsonPreview: el.effectBlockJsonPreview,
-    applyJsonButton: el.applyEffectBlockJson,
-    warningList: el.effectBlockWarnings,
-    statusNode: el.creationStatus,
-    cardNumberProvider: () => el.creationCardNumber?.value.trim() || nextImportedCardNumber(),
-    onChange: effects => renderEffectBlockSummary(effects)
-  });
-
-  renderEffectBlockSummary(state.effectBlockEditor.getEffects());
+  // Effect block editor disabled - effects saved as plain text only
 }
 
-function convertCreationTextToEffects() {
-  const text = String(el.creationEffectText?.value || "").trim();
-
-  if (!text) {
-    if (el.creationStatus) el.creationStatus.textContent = "Add effect text first.";
-    return;
-  }
-
-  initializeEffectBlockEditor();
-
-  if (state.effectBlockEditor?.convertTextToBlocks) {
-    state.effectBlockEditor.convertTextToBlocks();
-    return;
-  }
-
-  const cardNumber = el.creationCardNumber?.value.trim() || nextImportedCardNumber();
-  const parsed = parseEffectTextToBlocks(text, cardNumber);
-
-  renderEffectBlockSummary(parsed.effects);
-
-  if (el.effectBlockJsonPreview) {
-    el.effectBlockJsonPreview.value = JSON.stringify(parsed.effects, null, 2);
-  }
-
-  if (el.effectBlockWarnings) {
-    const errors = parsed.validation?.errors || [];
-    const warnings = parsed.validation?.warnings || [];
-    el.effectBlockWarnings.innerHTML = errors.length || warnings.length
-      ? [
-          ...errors.map(error => `<div class="effect-validation-error">${escapeHtml(error)}</div>`),
-          ...warnings.map(warning => `<div class="effect-validation-warning">${escapeHtml(warning)}</div>`)
-        ].join("")
-      : `<div class="effect-validation-ok">Effects valid.</div>`;
-  }
-
-  if (el.creationStatus) {
-    el.creationStatus.textContent = parsed.validation?.valid === false
-      ? "Converted with notes. Review the highlighted fields."
-      : "Text converted to editable effects.";
-  }
-}
-
-window.convertCreationTextToEffects = convertCreationTextToEffects;
 
 function creationBlockEffectsForSave(cardNumber) {
-  initializeEffectBlockEditor();
-
-  if (!state.effectBlockEditor) {
-    return {
-      effects: [],
-      validation: { valid: true, errors: [], warnings: [] }
-    };
-  }
-
-  const prepared = state.effectBlockEditor.prepareForSave();
-  const effects = prepared.effects.map((effect, index) => ({
-    ...effect,
-    id: effect.id || `${cardNumber}-block-${index + 1}`,
-    text: effect.text || (el.creationEffectText?.value.trim() || "")
-  }));
-
   return {
-    effects,
-    validation: prepared.validation
+    effects: [],
+    validation: { valid: true, errors: [], warnings: [] }
   };
 }
 
@@ -1002,38 +898,6 @@ function v2EventDetailsText(effect) {
   return `Replaces: ${controller} ${zone} would be K.O.'d ${cause}`;
 }
 
-function renderEffectBlockSummary(effects = []) {
-  if (!el.effectBlockSummary) return;
-
-  const isV2 = effects.some(isCustomEffectV2);
-  const validation = isV2
-    ? window.CustomEffectV2?.validateEffects(effects) || { valid: true, errors: [], warnings: [] }
-    : window.EffectBlockValidator?.validateEffects(effects) || { valid: true, errors: [], warnings: [] };
-
-  if (!effects.length) {
-    el.effectBlockSummary.innerHTML = `<div class="effect-summary-empty">No effect converted yet.</div>`;
-    return;
-  }
-
-  el.effectBlockSummary.innerHTML = effects.map((effect, index) => `
-    <article class="effect-summary-card">
-      <div class="effect-summary-title">
-        <strong>${escapeHtml(effectTimingText(effect))}</strong>
-        ${effect.automationStatus ? `<span>${escapeHtml(effect.automationStatus)}</span>` : ""}
-        ${effect.limit?.type === "oncePerTurn" || effect.limits?.some(limit => limit.type === "oncePerTurn") ? `<span>Once per turn</span>` : ""}
-        ${effect.optional ? `<span>Optional</span>` : ""}
-      </div>
-      ${isCustomEffectV2(effect) && v2EventDetailsText(effect) ? `<p><b>Event:</b> ${escapeHtml(v2EventDetailsText(effect))}</p>` : ""}
-      ${effect.costs?.length ? `<p><b>Cost:</b> ${effect.costs.map(cost => escapeHtml(costText(cost))).join(", ")}</p>` : `<p><b>Cost:</b> none</p>`}
-      ${effect.conditions?.length ? `<p><b>Condition:</b> ${effect.conditions.map(condition => escapeHtml(conditionText(condition))).join(", ")}</p>` : ""}
-      <p><b>Actions:</b> ${effect.actions?.length ? effect.actions.map(action => escapeHtml(actionText(effect, action))).join(" Then ") : "none"}</p>
-      ${effect.generatedText || effect.text ? `<small>${escapeHtml(effect.generatedText || effect.text)}</small>` : ""}
-    </article>
-  `).join("") + [
-    ...validation.errors.map(error => `<div class="effect-validation-error">${escapeHtml(error)}</div>`),
-    ...validation.warnings.map(warning => `<div class="effect-validation-warning">${escapeHtml(warning)}</div>`)
-  ].join("");
-}
 
 function importedCardFromForm(imageDataUrl) {
   const cardNumber = el.importCardNumber.value.trim() || nextImportedCardNumber();
@@ -1078,114 +942,12 @@ function importedCardFromForm(imageDataUrl) {
 }
 
 function initializeCardCreation() {
-  initializeEffectBlockEditor();
-
-  if (el.brickTypeSelect) {
-    el.brickTypeSelect.innerHTML = Object.entries(EFFECT_BRICKS).map(([key, brick]) => {
-      return `<option value="${escapeAttr(key)}">${escapeHtml(brick.label)}</option>`;
-    }).join("");
-  }
-
   if (el.creationCardNumber && !el.creationCardNumber.value.trim()) {
     el.creationCardNumber.value = nextImportedCardNumber();
   }
-
-  renderBrickList();
-  updateCodePreview();
 }
 
-function brickDefaultValues(type) {
-  const config = EFFECT_BRICKS[type];
-  const values = {};
 
-  config?.fields.forEach(([key, , fieldType, defaultValue]) => {
-    values[key] = fieldType === "checkbox" ? Boolean(defaultValue) : defaultValue;
-  });
-
-  return values;
-}
-
-function addCreationBrick(type = el.brickTypeSelect?.value) {
-  if (!EFFECT_BRICKS[type]) return;
-
-  state.creationBlocks.push({
-    id: crypto.randomUUID(),
-    type,
-    values: brickDefaultValues(type)
-  });
-  renderBrickList();
-}
-
-function renderBrickList() {
-  if (!el.brickList) return;
-
-  if (!state.creationBlocks.length) {
-    el.brickList.innerHTML = `<div class="empty">Add bricks to make playable effects.</div>`;
-    return;
-  }
-
-  el.brickList.innerHTML = state.creationBlocks.map((block, index) => {
-    const config = EFFECT_BRICKS[block.type];
-
-    return `
-      <article class="effect-brick" data-brick-id="${escapeAttr(block.id)}">
-        <div class="effect-brick-head">
-          <strong>${escapeHtml(config.label)}</strong>
-          <button class="ghost danger" type="button" data-remove-brick="${escapeAttr(block.id)}">Remove</button>
-        </div>
-        <div class="effect-brick-fields">
-          ${config.fields.map(([key, label, fieldType, , options]) => renderBrickField(block, key, label, fieldType, options)).join("")}
-        </div>
-        <small>${escapeHtml(effectTextFromBrick(block, index))}</small>
-      </article>
-    `;
-  }).join("");
-}
-
-function renderBrickField(block, key, label, fieldType, options = []) {
-  const value = block.values[key] ?? "";
-  const base = `data-brick-field="${escapeAttr(key)}"`;
-
-  if (fieldType === "select") {
-    return `
-      <label>${escapeHtml(label)}
-        <select ${base}>
-          ${options.map(([optionValue, optionLabel]) => `
-            <option value="${escapeAttr(optionValue)}" ${String(value) === String(optionValue) ? "selected" : ""}>${escapeHtml(optionLabel)}</option>
-          `).join("")}
-        </select>
-      </label>
-    `;
-  }
-
-  if (fieldType === "checkbox") {
-    return `
-      <label class="brick-check">
-        <input ${base} type="checkbox" ${value ? "checked" : ""}>
-        <span>${escapeHtml(label)}</span>
-      </label>
-    `;
-  }
-
-  return `
-    <label>${escapeHtml(label)}
-      <input ${base} type="${fieldType}" value="${escapeAttr(value)}">
-    </label>
-  `;
-}
-
-function updateBrickField(brickId, field, target) {
-  const block = state.creationBlocks.find(item => item.id === brickId);
-  if (!block) return;
-
-  block.values[field] = target.type === "checkbox" ? target.checked : target.value;
-  renderBrickList();
-}
-
-function removeCreationBrick(brickId) {
-  state.creationBlocks = state.creationBlocks.filter(block => block.id !== brickId);
-  renderBrickList();
-}
 
 function timingLabel(timing) {
   return {
@@ -1871,29 +1633,6 @@ function effectFromScriptBlock(block, cardNumber, index, errors) {
   };
 }
 
-function updateCodePreview() {
-  if (!el.codePreview || !el.effectCode) return;
-  const cardNumber = el.creationCardNumber?.value.trim() || nextImportedCardNumber();
-  const { effects, errors } = parseCardScript(el.effectCode.value, cardNumber);
-  const effectLines = effects.map(effect => {
-    const playable = effect.actionId ? ` -> ${effect.actionId}` : " -> text only";
-    return `${timingLabel(effect.type)}${playable}\n${effect.text}`;
-  });
-  const errorLines = errors.map(error => `! ${error}`);
-
-  el.codePreview.textContent = [
-    ...effectLines,
-    ...errorLines
-  ].join("\n\n") || "No effect code checked yet.";
-
-  if (el.creationStatus) {
-    el.creationStatus.textContent = errors.length
-      ? `${errors.length} code note${errors.length === 1 ? "" : "s"}`
-      : effects.length
-        ? `${effects.length} playable effect${effects.length === 1 ? "" : "s"}`
-        : "Ready";
-  }
-}
 
 function suggestCardScriptFromText(text) {
   const lower = String(text || "").toLowerCase();
@@ -1982,29 +1721,6 @@ function suggestCardScriptFromText(text) {
   return lines.join("\n");
 }
 
-function runCodeHelper() {
-  if (!el.assistantReply) return;
-  const prompt = el.assistantPrompt?.value.trim() || el.effectCode?.value.trim() || "";
-
-  if (!prompt) {
-    el.assistantReply.textContent = "Paste card text or CardScript first.";
-    return;
-  }
-
-  const suggestion = suggestCardScriptFromText(prompt);
-  state.helperSuggestion = suggestion;
-  el.assistantReply.textContent = `Suggested CardScript:\n\n${suggestion}\n\nTip: click Use Suggestion, then Check Code.`;
-}
-
-function applyHelperSuggestion() {
-  if (!state.helperSuggestion || !el.effectCode) {
-    toast("Ask the helper for a suggestion first");
-    return;
-  }
-
-  el.effectCode.value = state.helperSuggestion;
-  updateCodePreview();
-}
 
 function effectsToCardScript(card) {
   if (card.effectScript) return card.effectScript;
@@ -2014,127 +1730,6 @@ function effectsToCardScript(card) {
     : "";
 }
 
-function effectTextFromBrick(block) {
-  const values = block.values || {};
-  const timing = timingLabel(values.timing || EFFECT_BRICKS[block.type]?.type);
-
-  if (block.type === "searchTopDeck") {
-    const filters = [
-      values.typeText ? `{${values.typeText}} type` : "",
-      values.maxCost !== "" ? `cost ${values.maxCost} or less` : ""
-    ].filter(Boolean).join(" ");
-    const destination = values.destination === "trash" ? "trash" : values.destination === "life" ? "life" : "the bottom of the deck";
-    return `${timing}: Look at the top ${values.look || 5} cards; reveal up to ${values.add || 1} ${filters || "card"} and add it to your hand. Put the rest to ${destination}.${values.thenDraw ? " Then, draw 1 card." : ""}`;
-  }
-
-  if (block.type === "attachRestedDon") {
-    return `${timing}:${values.oncePerTurn ? " Once Per Turn:" : ""} Attach ${values.optional ? "up to " : ""}${values.amount || 1} rested DON!! to your ${values.target === "character" ? "Character" : "Leader or Character"}.`;
-  }
-
-  if (block.type === "drawCards") {
-    return `${timing}: Draw ${values.amount || 1} card${Number(values.amount || 1) === 1 ? "" : "s"}.`;
-  }
-
-  if (block.type === "powerBoost") {
-    return `${timing}: Give ${values.target === "self" ? "this card" : "up to 1 Leader or Character"} +${values.power || 1000} power during this ${values.duration || "turn"}.`;
-  }
-
-  if (block.type === "koOpponent") {
-    return `${timing}: K.O. up to 1 opponent Character${values.maxPower ? ` with ${values.maxPower} power or less` : ""}${values.maxCost ? ` with cost ${values.maxCost} or less` : ""}${values.keyword ? ` with ${values.keyword}` : ""}.`;
-  }
-
-  if (block.type === "restCard") {
-    return `${timing}: ${values.restOpponent ? "Rest up to 1 opponent card. " : ""}${values.setOwnActive ? `Set up to 1 of your cost ${values.maxCost || "any"} or less cards active.` : ""}`;
-  }
-
-  if (block.type === "playNamedFromHand") {
-    return `${timing}: Rest ${values.costActiveDon || 1} DON!!: Play up to 1 [${values.requiredName || "Name"}] from your hand.`;
-  }
-
-  if (block.type === "trashNamedReadySelf") {
-    return `${timing}:${values.oncePerTurn ? " Once Per Turn:" : ""} Trash 1 [${values.requiredName || "Name"}]. Then set this card active.`;
-  }
-
-  if (block.type === "activateEventFromHand") {
-    return `${timing}: Activate up to 1 {${values.typeText || "Hamon"}} Event from your hand. Trash it${values.thenDraw ? ", then draw 1 card" : ""}.`;
-  }
-
-  return `${timing}: ${EFFECT_BRICKS[block.type]?.label || "Effect"}`;
-}
-
-function actionFromBrick(block) {
-  const values = block.values || {};
-  const config = EFFECT_BRICKS[block.type] || {};
-  const timing = values.timing || config.type || "onPlay";
-  const effect = {
-    id: `${el.creationCardNumber.value.trim() || nextImportedCardNumber()}-${block.id}`,
-    type: timing,
-    text: effectTextFromBrick(block)
-  };
-
-  if (block.type === "attachRestedDon") {
-    Object.assign(effect, {
-      actionId: "attachRestedDonToLeaderOrCharacter",
-      amount: Number(values.amount || 1),
-      oncePerTurn: Boolean(values.oncePerTurn),
-      optional: Boolean(values.optional)
-    });
-  } else if (block.type === "searchTopDeck") {
-    Object.assign(effect, {
-      actionId: values.thenDraw ? "lookTopFiveTypeThenDrawOne" : "lookTopFiveTypeAddOne",
-      amount: Number(values.look || 5),
-      typeText: values.typeText || "",
-      maxCost: values.maxCost === "" ? "" : Number(values.maxCost),
-      destination: values.destination || "bottomDeck"
-    });
-  } else if (block.type === "drawCards") {
-    Object.assign(effect, {
-      actionId: values.requiredName ? "drawOneIfOwnNamedCharacter" : values.requiredAttachedDon ? "drawOneIfAttachedDonAtLeast" : "drawCards",
-      amount: Number(values.amount || 1),
-      requiredName: values.requiredName || "",
-      requiredAttachedDon: values.requiredAttachedDon === "" ? "" : Number(values.requiredAttachedDon)
-    });
-  } else if (block.type === "powerBoost") {
-    Object.assign(effect, {
-      actionId: values.target === "charactersWithDon" ? "powerOwnDonAttachedCharacters" : values.duration === "battle" ? "leaderOrCharacterCounterPower" : "leaderOrCharacterTriggerPower",
-      powerModifier: Number(values.power || 1000),
-      requiredTokens: values.requiredTokens === "" ? "" : Number(values.requiredTokens)
-    });
-  } else if (block.type === "koOpponent") {
-    Object.assign(effect, {
-      actionId: values.maxCost || values.keyword ? "koOpponentCharacterByCostAndKeyword" : "koOpponentCharacterByPower",
-      maxPower: values.maxPower === "" ? "" : Number(values.maxPower),
-      maxCost: values.maxCost === "" ? "" : Number(values.maxCost),
-      keyword: values.keyword || ""
-    });
-  } else if (block.type === "restCard") {
-    Object.assign(effect, {
-      actionId: values.setOwnActive ? "restOpponentCardThenSetOwnCostActive" : "restOpponentCard",
-      maxCost: values.maxCost === "" ? "" : Number(values.maxCost)
-    });
-  } else if (block.type === "playNamedFromHand") {
-    Object.assign(effect, {
-      actionId: "restDonPlayNamedCharacterFromHand",
-      requiredName: values.requiredName || "",
-      costActiveDon: Number(values.costActiveDon || 1),
-      optional: true
-    });
-  } else if (block.type === "trashNamedReadySelf") {
-    Object.assign(effect, {
-      actionId: "trashOwnNamedCharacterSetSourceActive",
-      requiredName: values.requiredName || "",
-      oncePerTurn: Boolean(values.oncePerTurn)
-    });
-  } else if (block.type === "activateEventFromHand") {
-    Object.assign(effect, {
-      actionId: "activateHamonEventFromHandThenDraw",
-      typeText: values.typeText || "Hamon",
-      optional: true
-    });
-  }
-
-  return effect;
-}
 
 function creationCardFromForm(imageDataUrl) {
   const cardNumber = el.creationCardNumber.value.trim() || nextImportedCardNumber();
@@ -2142,20 +1737,7 @@ function creationCardFromForm(imageDataUrl) {
   const colors = csvValues(el.creationColors.value).map(color => color.toLowerCase());
   const keywords = csvValues(el.creationKeywords.value);
   const costOrLife = el.creationCost.value === "" ? "" : Number(el.creationCost.value);
-  const blockResult = creationBlockEffectsForSave(cardNumber);
-  const script = el.effectCode?.value.trim() || "";
-  const parsedScript = script ? parseCardScript(script, cardNumber) : { effects: [], errors: [] };
-  const customEffectV2 = blockResult.effects.filter(isCustomEffectV2);
-  const oldEffectBlocks = blockResult.effects.filter(isBlockEffect);
-  const effects = blockResult.effects.length
-    ? blockResult.effects
-    : script
-      ? parsedScript.effects
-      : state.creationBlocks.map(actionFromBrick);
-  const effectText = effects
-    .map(effect => effect.generatedText || effect.text || effect.sourceText)
-    .filter(Boolean)
-    .join("\n") || el.creationEffectText?.value.trim() || "";
+  const effectText = el.creationEffectText?.value.trim() || "";
 
   return {
     id: cardNumber,
@@ -2173,11 +1755,7 @@ function creationCardFromForm(imageDataUrl) {
     attribute: el.creationAttribute.value.trim(),
     rarity: el.creationRarity.value.trim(),
     keywords,
-    effects,
     effect: effectText,
-    customEffectV2,
-    effectBlocks: oldEffectBlocks,
-    effectScript: script,
     image: imageDataUrl,
     imported: true,
     importedAt: new Date().toISOString()
@@ -2195,14 +1773,6 @@ async function saveCreatedCard(event) {
 
   if (!el.creationName.value.trim()) {
     toast("Name is required");
-    return;
-  }
-
-  const cardNumber = el.creationCardNumber.value.trim() || nextImportedCardNumber();
-  const blockResult = creationBlockEffectsForSave(cardNumber);
-
-  if (blockResult.effects.length && !blockResult.validation.valid) {
-    toast("Fix effect validation errors before saving");
     return;
   }
 
@@ -2228,20 +1798,11 @@ async function saveCreatedCard(event) {
 
 function clearCreationForm(resetNumber = true) {
   el.cardCreationForm?.reset();
-  state.creationBlocks = [];
   state.editingCardId = "";
   state.creationImageData = "";
-  state.helperSuggestion = "";
   if (resetNumber && el.creationCardNumber) el.creationCardNumber.value = nextImportedCardNumber();
   if (el.creationImagePreview) el.creationImagePreview.innerHTML = `<span>No image yet</span>`;
-  state.effectBlockEditor?.clear();
-  renderEffectBlockSummary([]);
-  if (el.effectCode) el.effectCode.value = "";
-  if (el.assistantPrompt) el.assistantPrompt.value = "";
-  if (el.assistantReply) el.assistantReply.textContent = "Try: On Play Set up to 5 DON!! cards as active. Then, you cannot play character cards during this turn.";
-  if (el.codePreview) el.codePreview.textContent = "No effect code checked yet.";
   if (el.creationStatus) el.creationStatus.textContent = "Ready";
-  renderBrickList();
 }
 
 async function previewCreationImage() {
@@ -2250,40 +1811,6 @@ async function previewCreationImage() {
   const imageDataUrl = await readFileAsDataUrl(file);
   state.creationImageData = imageDataUrl;
   el.creationImagePreview.innerHTML = `<img src="${escapeAttr(imageDataUrl)}" alt="">`;
-}
-
-function suggestBricksFromText() {
-  const text = el.brickHelperText.value.toLowerCase();
-  if (!text.trim()) {
-    toast("Paste effect text first");
-    return;
-  }
-
-  const add = (type, values = {}) => {
-    const block = {
-      id: crypto.randomUUID(),
-      type,
-      values: { ...brickDefaultValues(type), ...values }
-    };
-    state.creationBlocks.push(block);
-  };
-
-  if (text.includes("look at the top")) {
-    add("searchTopDeck", {
-      timing: text.includes("trigger") ? "trigger" : text.includes("main") ? "main" : "onPlay",
-      typeText: (text.match(/\{([^}]+)\}|\[([^\]]+)\]\s*type/) || [])[1] || (text.match(/\{([^}]+)\}|\[([^\]]+)\]\s*type/) || [])[2] || "",
-      thenDraw: text.includes("draw 1")
-    });
-  }
-  if (text.includes("attach") && text.includes("rested don")) add("attachRestedDon", { timing: text.includes("when attacking") ? "whenAttacking" : "activateMain", amount: Number((text.match(/up to\s+(\d+)/) || [])[1] || 1) });
-  if (text.includes("draw 1") && !text.includes("look at the top")) add("drawCards", { amount: 1 });
-  if (text.includes("k.o") || text.includes("ko ")) add("koOpponent", { maxPower: (text.match(/(\d+)\s*power or less/) || [])[1] || "" });
-  if (text.includes("rest") && text.includes("opponent")) add("restCard", { timing: text.includes("counter") ? "counter" : "main", restOpponent: true, setOwnActive: text.includes("active") });
-  if (text.includes("play up to 1") && text.includes("from your hand")) add("playNamedFromHand", { requiredName: (text.match(/\[([^\]]+)\]/) || [])[1] || "" });
-  if (text.includes("set this card as active")) add("trashNamedReadySelf", { requiredName: (text.match(/\[([^\]]+)\]/) || [])[1] || "" });
-
-  renderBrickList();
-  toast("Suggested bricks added");
 }
 
 async function importCardFromForm(event) {
@@ -3829,46 +3356,13 @@ function bindEvents() {
   el.closeCardCreation?.addEventListener("click", () => {
     el.cardCreationPanel.hidden = true;
   });
-  el.openEffectTutorial?.addEventListener("click", () => {
-    if (el.effectTutorialDialog?.showModal) el.effectTutorialDialog.showModal();
-  });
-  el.closeEffectTutorial?.addEventListener("click", () => {
-    el.effectTutorialDialog?.close();
-  });
-  el.convertEffectTextToBlocks?.addEventListener("click", convertCreationTextToEffects);
   el.cardCreationForm?.addEventListener("submit", saveCreatedCard);
   el.creationImage?.addEventListener("change", previewCreationImage);
-  el.effectCode?.addEventListener("input", updateCodePreview);
-  el.compileEffectCode?.addEventListener("click", updateCodePreview);
-  el.codeBlockPalette?.addEventListener("click", event => {
-    const button = event.target.closest("[data-code-snippet]");
-    if (button) insertCodeSnippet(button.dataset.codeSnippet);
-  });
-  el.askCodeHelper?.addEventListener("click", runCodeHelper);
-  el.applyHelperSuggestion?.addEventListener("click", applyHelperSuggestion);
-  el.addBrick?.addEventListener("click", () => addCreationBrick());
-  el.suggestBricks?.addEventListener("click", suggestBricksFromText);
   el.clearCreationForm?.addEventListener("click", () => clearCreationForm());
   el.creationCategory?.addEventListener("change", () => {
     el.creationCost.placeholder = el.creationCategory.value === "leader"
       ? "Life total"
       : "Cost";
-  });
-  el.brickList?.addEventListener("input", event => {
-    const field = event.target.closest("[data-brick-field]");
-    const brick = event.target.closest("[data-brick-id]");
-    if (!field || !brick) return;
-    updateBrickField(brick.dataset.brickId, field.dataset.brickField, field);
-  });
-  el.brickList?.addEventListener("change", event => {
-    const field = event.target.closest("[data-brick-field]");
-    const brick = event.target.closest("[data-brick-id]");
-    if (!field || !brick) return;
-    updateBrickField(brick.dataset.brickId, field.dataset.brickField, field);
-  });
-  el.brickList?.addEventListener("click", event => {
-    const removeId = event.target.closest("[data-remove-brick]")?.dataset.removeBrick;
-    if (removeId) removeCreationBrick(removeId);
   });
   el.startGame?.addEventListener("click", startPractice);
   el.startPracticeTop?.addEventListener("click", startPractice);

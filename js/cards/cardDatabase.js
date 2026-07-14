@@ -157,23 +157,10 @@ function normalizeImportedCardForGame(card) {
         category = "event";
     }
 
-    const sourceEffects = dedupeCardEffects(Array.isArray(card.effects) ? card.effects : []);
-    const customEffectV2 = dedupeCardEffects([
-        ...(Array.isArray(card.customEffectV2) ? card.customEffectV2 : []),
-        ...sourceEffects.filter(effect => effect?.system === "customEffectV2")
-    ]);
-    const effectText = String(card.effect || "")
-        || card.effects?.map(effect => effect.generatedText || effect.text || effect.sourceText).filter(Boolean).join("\n")
-        || "";
-    const effects = sourceEffects.length
-        ? sourceEffects
-        : customEffectV2.length
-            ? customEffectV2
-            : effectText
-            ? [{ id: `${cardNumber}-text`, type: "text", text: effectText }]
-            : [];
+    // In manual mode, store effect text as display-only metadata, not executable effects
+    const effectText = String(card.effect || "") || "";
 
-    return hydrateCustomCardEffects({
+    return {
         id: card.id || cardNumber,
         cardNumber,
         name: card.name || "Unnamed Card",
@@ -188,11 +175,10 @@ function normalizeImportedCardForGame(card) {
         attribute: card.attribute || "",
         rarity: card.rarity || "",
         keywords: Array.isArray(card.keywords) ? card.keywords : [],
-        effects,
-        customEffectV2,
         effect: effectText,
+        effects: [],
         image: card.image || ""
-    });
+    };
 }
 
 function cardEffectDedupeKey(effect) {

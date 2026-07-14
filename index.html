@@ -269,53 +269,10 @@
                       </label>
                     </div>
 
-                    <div class="effect-workshop block-workshop">
-                      <div class="script-toolbar">
-                        <div>
-                          <strong>Card Effects</strong>
-                          <span>Type normal card text, convert it, then review/edit the plain-English form.</span>
-                        </div>
-                        <div class="block-toolbar-actions">
-                          <button class="ghost" id="openEffectTutorial" type="button">Effect Help</button>
-                          <button class="ghost" id="convertEffectTextToBlocks" type="button" onclick="window.convertCreationTextToEffects?.()">Convert Text To Effects</button>
-                          <button class="ghost" id="addEffectBlock" type="button">Add Effect Manually</button>
-                        </div>
-                      </div>
-
-                      <label class="block-text-field">
-                        Effect Text
-                        <textarea id="creationEffectText" spellcheck="false" placeholder="[When Attacking] You may trash 1 card from your hand: This Leader gains +1000 power until the end of this turn.&#10;[Once Per Turn] If a Character would be K.O.'d by a card effect, you may give this Leader -1000 power instead."></textarea>
-                      </label>
-
-                      <section class="effect-review-panel">
-                        <div class="effect-block-section-head">
-                          <strong>Effect Summary</strong>
-                          <span>Check this before saving. If it misunderstood something, edit the form below.</span>
-                        </div>
-                        <div id="effectBlockSummary" class="effect-block-summary">No effect converted yet.</div>
-                      </section>
-
-                      <section class="effect-review-panel">
-                        <div class="effect-block-section-head">
-                          <strong>Editable Effects</strong>
-                          <span>No code required. Use dropdowns and numbers to fix parser mistakes.</span>
-                        </div>
-                        <div class="effect-block-editor" id="effectBlockEditor" aria-live="polite"></div>
-                      </section>
-
-                      <details class="advanced-effect-panel">
-                        <summary>Developer JSON</summary>
-                        <div class="effect-json-panel">
-                          <div class="effect-block-section-head">
-                            <strong>JSON Preview</strong>
-                            <button class="ghost" id="applyEffectBlockJson" type="button">Apply JSON</button>
-                          </div>
-                          <textarea id="effectBlockJsonPreview" spellcheck="false"></textarea>
-                        </div>
-                      </details>
-
-                      <div id="effectBlockWarnings" class="effect-validation-list"></div>
-                    </div>
+                    <label class="import-effect-field">
+                      Card Effect Text
+                      <textarea id="creationEffectText" spellcheck="false" placeholder="On Play: Draw 1 card.&#10;Activate: Main Once Per Turn: Rest 1 DON!!: ...&#10;(For reference only - effects not executed in manual mode)"></textarea>
+                    </label>
 
                     <div class="import-actions">
                       <span id="creationStatus">Ready</span>
@@ -336,39 +293,6 @@
                   </aside>
                 </div>
               </section>
-              <dialog class="effect-tutorial-dialog" id="effectTutorialDialog">
-                <div class="import-header">
-                  <div>
-                    <strong>Effect Wording Help</strong>
-                    <p>Use these examples when typing card text, then convert and check the summary.</p>
-                  </div>
-                  <button class="ghost" type="button" id="closeEffectTutorial">Close</button>
-                </div>
-                <div class="effect-tutorial-grid">
-                  <section>
-                    <strong>Common timings</strong>
-                    <p><code>[On Play]</code>, <code>[Activate:Main]</code>, <code>[When Attacking]</code>, <code>[On Block]</code>, <code>[Counter]</code>, <code>[Trigger]</code></p>
-                    <p>Slash timings work like <code>[When Attacking] / [On Block]</code>.</p>
-                  </section>
-                  <section>
-                    <strong>Targets</strong>
-                    <p><code>up to 2 of your opponent's Characters</code></p>
-                    <p><code>your Leader or 1 of your Characters</code></p>
-                    <p><code>your [Yuji Itadori] cards</code></p>
-                  </section>
-                  <section>
-                    <strong>Keywords</strong>
-                    <p><code>[Blocker]</code>, <code>[Rush]</code>, <code>[Character:Rush]</code>, <code>[Double Attack]</code>, <code>[Banish]</code>, <code>[Unblockable]</code></p>
-                    <p><code>DON!! x2 This Character gains Rush:Character.</code></p>
-                  </section>
-                  <section>
-                    <strong>Examples</strong>
-                    <p><code>[On Play] You may trash 1 card from your hand: K.O. up to 1 of your opponent's Characters with a cost of 3 or less.</code></p>
-                    <p><code>[On Play] Up to 2 of your opponent's Characters cannot attack until the end of your opponent's next turn.</code></p>
-                    <p><code>If you have 3 or less cards in your hand, This Character gains +1000 power.</code></p>
-                  </section>
-                </div>
-              </dialog>
               <div class="deck-board-scroll">
                 <section class="leader-slot" id="leaderSlot"></section>
                 <div class="deck-list" id="deckList"></div>
@@ -514,12 +438,6 @@
     </form>
   </dialog>
 
-  <script src="js/core/effectBlocks.js?v=blocks-1"></script>
-  <script src="js/core/effectBlockParser.js?v=blocks-1"></script>
-  <script src="js/core/effectBlockValidator.js?v=blocks-1"></script>
-  <script src="js/core/effectBlockUi.js?v=blocks-1"></script>
-    <script src="js/core/customEffectV2.js?v=custom-v2-10"></script>
-  <script src="js/core/customEffectV2Ui.js?v=custom-v2-6"></script>
   <script src="js/cards/decks.js?v=creation-8"></script>
     <script src="app.js?v=creation-16"></script>
 </body>
