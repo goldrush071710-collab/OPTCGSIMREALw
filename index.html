@@ -6,8 +6,65 @@
   <title>Custom Cards Simulator</title>
   <link rel="icon" type="image/svg+xml" href="images/basic/custom-sim-logo.svg">
   <link rel="stylesheet" href="styles.css?v=creation-9">
+  <link rel="stylesheet" href="css/manual-controls.css?v=manual-1">
 </head>
 <body>
+  <aside class="manual-sidebar" id="manualSidebar">
+    <!-- Toggles Section -->
+    <div>
+      <h3>Settings</h3>
+      <div class="sidebar-toggles">
+        <div class="toggle-item">
+          <input type="checkbox" id="autoPassToggle">
+          <label for="autoPassToggle">Auto Pass</label>
+        </div>
+        <div class="toggle-item">
+          <input type="checkbox" id="autoDonToggle">
+          <label for="autoDonToggle">Auto Don</label>
+        </div>
+        <div class="toggle-item">
+          <input type="checkbox" id="autoLifeToggle">
+          <label for="autoLifeToggle">Auto Life</label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tools Section -->
+    <div>
+      <h3>Tools</h3>
+      <div class="sidebar-tools">
+        <button class="tool-btn" id="drawArrowTool" title="Draw arrow from card to card">→ Draw Arrow</button>
+        <button class="tool-btn secondary" id="resetArrowsTool" title="Remove all arrows">⟲ Reset Arrows</button>
+        <button class="tool-btn secondary" id="restandAllTool" title="Untap all cards">↺ Restand All</button>
+        <button class="tool-btn" id="addNoteTool" title="Add note to card">✎ Add Note</button>
+        <button class="tool-btn warning" id="clearNotesTool" title="Remove all notes">✖ Clear Notes</button>
+        <button class="tool-btn" id="undoTool" title="Undo last action">↶ Undo</button>
+      </div>
+    </div>
+
+    <div class="separator"></div>
+
+    <!-- Life Tracker -->
+    <div class="life-tracker">
+      <div class="life-tracker-title">Life</div>
+      <div class="life-display" id="lifeDisplay">20</div>
+      <div class="life-controls">
+        <button class="life-btn" id="lifeMinus1">-1</button>
+        <button class="life-btn" id="lifePlus1">+1</button>
+        <button class="life-btn" id="lifeMinus5">-5</button>
+        <button class="life-btn" id="lifePlus5">+5</button>
+      </div>
+    </div>
+
+    <div class="separator"></div>
+
+    <!-- Phase Info -->
+    <div class="phase-info">
+      <div class="phase-label">Phase</div>
+      <div class="phase-display" id="phaseDisplay">Your Turn</div>
+      <button class="end-turn-btn" id="endTurnBtn">End Turn</button>
+    </div>
+  </aside>
   <div class="app-shell">
     <header class="top-nav">
       <button class="brand" type="button" data-view="home" aria-label="Home">
@@ -440,5 +497,6 @@
 
   <script src="js/cards/decks.js?v=creation-8"></script>
     <script src="app.js?v=creation-16"></script>
+  <script src="js/ui/manual-gameplay.js?v=manual-1"></script>
 </body>
 </html>
