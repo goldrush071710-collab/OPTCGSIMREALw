@@ -116,45 +116,59 @@ const manualPlay = {
     },
 
     setupCardInteractions() {
-        // Make all cards draggable
+        // Drag and drop - cards from hand to board
         document.addEventListener("dragstart", (e) => {
-            const card = e.target.closest(".hand-card, .character-slot");
-            if (card) {
+            const handCard = e.target.closest(".hand-card");
+            if (handCard) {
                 e.dataTransfer.effectAllowed = "move";
-                e.dataTransfer.setData("text/html", card.innerHTML);
-                card.style.opacity = "0.5";
+                e.dataTransfer.setData("cardElement", handCard.id);
+                handCard.style.opacity = "0.5";
             }
         });
 
         document.addEventListener("dragend", (e) => {
-            const card = e.target.closest(".hand-card, .character-slot");
-            if (card) card.style.opacity = "1";
+            const handCard = e.target.closest(".hand-card");
+            if (handCard) handCard.style.opacity = "1";
         });
 
-        // Drop zones
-        const dropZones = document.querySelectorAll(".character-area, .stage-area, .character-slot, .don-area, .trash-area");
+        // Drop zones for hand cards
+        const dropZones = document.querySelectorAll(".character-area, .stage-area, .don-area, .trash-area");
         dropZones.forEach(zone => {
             zone.addEventListener("dragover", (e) => {
                 e.preventDefault();
                 e.dataTransfer.dropEffect = "move";
                 zone.style.background = "rgba(74, 144, 226, 0.3)";
+                zone.style.borderRadius = "4px";
             });
 
             zone.addEventListener("dragleave", (e) => {
-                zone.style.background = "";
+                if (e.target === zone) {
+                    zone.style.background = "";
+                }
             });
 
             zone.addEventListener("drop", (e) => {
                 e.preventDefault();
                 zone.style.background = "";
+                
+                const cardId = e.dataTransfer.getData("cardElement");
+                if (cardId) {
+                    const cardElement = document.getElementById(cardId);
+                    if (cardElement) {
+                        // Move the card element to this zone
+                        zone.appendChild(cardElement);
+                        console.log("Card moved to zone:", zone.className);
+                    }
+                }
             });
         });
 
-        // Double-tap to rest/untap cards
+        // Double-tap to rest/untap cards (only on board, not in hand)
         document.addEventListener("dblclick", (e) => {
-            const card = e.target.closest(".hand-card, .character-card");
-            if (card) {
-                card.classList.toggle("rested");
+            // Only allow resting character cards on the board, NOT hand cards
+            const boardCard = e.target.closest(".character-card");
+            if (boardCard) {
+                boardCard.classList.toggle("rested");
                 console.log("Card rested toggled");
             }
         });

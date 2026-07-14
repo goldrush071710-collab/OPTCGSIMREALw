@@ -1549,7 +1549,7 @@ function startPlayerTurn(player) {
         renderDecks();
     }
     
-    // Give DON based on turn count
+    // Give DON based on turn count (capped at 10 max)
     if (player.turnCount === 1) {
         // First turn: give 1 DON if first player, 2 DON if second player
         if (player === gameState.firstPlayer) {
@@ -1560,10 +1560,14 @@ function startPlayerTurn(player) {
             addGameLog("Player 2's turn starts with 2 DON");
         }
     } else {
-        // Subsequent turns: add 2 DON
-        player.don = (player.don || 0) + 2;
+        // Subsequent turns: add 2 DON (but cap at 10)
+        player.don = Math.min((player.don || 0) + 2, 10);
         const playerNum = playerKey === "player1" ? "1" : "2";
-        addGameLog(`Player ${playerNum}'s turn starts: +2 DON`);
+        if (player.don === 10) {
+            addGameLog(`Player ${playerNum}'s turn starts: +2 DON (capped at 10)`);
+        } else {
+            addGameLog(`Player ${playerNum}'s turn starts: +2 DON`);
+        }
     }
     
     gameState.currentPhase = "main";
