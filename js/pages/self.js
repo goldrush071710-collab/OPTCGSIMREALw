@@ -2202,7 +2202,7 @@ function showDeckViewer(player) {
     cardGrid.style.flex = "1";
     cardGrid.style.padding = "12px";
     cardGrid.style.display = "grid";
-    cardGrid.style.gridTemplateColumns = "repeat(auto-fill, minmax(120px, 1fr))";
+    cardGrid.style.gridTemplateColumns = "repeat(auto-fill, minmax(180px, 1fr))";
     cardGrid.style.gap = "12px";
 
     // Show deck from top to bottom (last element is top)
@@ -2216,31 +2216,35 @@ function showDeckViewer(player) {
         cardFrame.style.backgroundColor = "#222";
         cardFrame.style.border = "1px solid #666";
         cardFrame.style.borderRadius = "4px";
-        cardFrame.style.overflow = "hidden";
+        cardFrame.style.overflow = "visible";
 
         const cardImg = document.createElement("img");
         cardImg.src = card.faceUp && card.image ? card.image : cardBackImage;
         cardImg.alt = card.faceUp && card.name ? card.name : "Card";
         cardImg.style.width = "100%";
-        cardImg.style.height = "160px";
+        cardImg.style.height = "220px";
         cardImg.style.objectFit = "cover";
+        cardImg.style.flexShrink = "0";
 
         const cardButtons = document.createElement("div");
         cardButtons.style.display = "flex";
         cardButtons.style.flexDirection = "column";
-        cardButtons.style.gap = "4px";
-        cardButtons.style.padding = "6px";
+        cardButtons.style.gap = "6px";
+        cardButtons.style.padding = "8px";
         cardButtons.style.backgroundColor = "#111";
+        cardButtons.style.flexShrink = "0";
 
         const revealBtn = document.createElement("button");
         revealBtn.textContent = card.faceUp ? "Hide" : "Reveal";
-        revealBtn.style.padding = "4px 8px";
-        revealBtn.style.fontSize = "11px";
+        revealBtn.style.padding = "6px 10px";
+        revealBtn.style.fontSize = "12px";
         revealBtn.style.backgroundColor = "#2196F3";
         revealBtn.style.color = "white";
         revealBtn.style.border = "none";
         revealBtn.style.borderRadius = "2px";
         revealBtn.style.cursor = "pointer";
+        revealBtn.onmouseover = () => revealBtn.style.backgroundColor = "#1976D2";
+        revealBtn.onmouseout = () => revealBtn.style.backgroundColor = "#2196F3";
         revealBtn.onclick = () => {
             card.faceUp = !card.faceUp;
             removeDeckViewer();
@@ -2249,13 +2253,15 @@ function showDeckViewer(player) {
 
         const handBtn = document.createElement("button");
         handBtn.textContent = "→ Hand";
-        handBtn.style.padding = "4px 8px";
-        handBtn.style.fontSize = "11px";
+        handBtn.style.padding = "6px 10px";
+        handBtn.style.fontSize = "12px";
         handBtn.style.backgroundColor = "#FF9800";
         handBtn.style.color = "white";
         handBtn.style.border = "none";
         handBtn.style.borderRadius = "2px";
         handBtn.style.cursor = "pointer";
+        handBtn.onmouseover = () => handBtn.style.backgroundColor = "#F57C00";
+        handBtn.onmouseout = () => handBtn.style.backgroundColor = "#FF9800";
         handBtn.onclick = () => {
             player.hand.push(card);
             player.deck.splice(deckIndex, 1);
@@ -2267,13 +2273,15 @@ function showDeckViewer(player) {
 
         const bottomBtn = document.createElement("button");
         bottomBtn.textContent = "↓ Bottom";
-        bottomBtn.style.padding = "4px 8px";
-        bottomBtn.style.fontSize = "11px";
+        bottomBtn.style.padding = "6px 10px";
+        bottomBtn.style.fontSize = "12px";
         bottomBtn.style.backgroundColor = "#9C27B0";
         bottomBtn.style.color = "white";
         bottomBtn.style.border = "none";
         bottomBtn.style.borderRadius = "2px";
         bottomBtn.style.cursor = "pointer";
+        bottomBtn.onmouseover = () => bottomBtn.style.backgroundColor = "#7B1FA2";
+        bottomBtn.onmouseout = () => bottomBtn.style.backgroundColor = "#9C27B0";
         bottomBtn.onclick = () => {
             // Move to bottom = position 0 (front of array)
             player.deck.splice(deckIndex, 1);
@@ -2286,13 +2294,15 @@ function showDeckViewer(player) {
 
         const trashBtn = document.createElement("button");
         trashBtn.textContent = "🗑 Trash";
-        trashBtn.style.padding = "4px 8px";
-        trashBtn.style.fontSize = "11px";
+        trashBtn.style.padding = "6px 10px";
+        trashBtn.style.fontSize = "12px";
         trashBtn.style.backgroundColor = "#F44336";
         trashBtn.style.color = "white";
         trashBtn.style.border = "none";
         trashBtn.style.borderRadius = "2px";
         trashBtn.style.cursor = "pointer";
+        trashBtn.onmouseover = () => trashBtn.style.backgroundColor = "#D32F2F";
+        trashBtn.onmouseout = () => trashBtn.style.backgroundColor = "#F44336";
         trashBtn.onclick = () => {
             if (!player.trash) player.trash = [];
             player.trash.push(card);
