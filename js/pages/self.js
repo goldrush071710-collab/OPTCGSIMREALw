@@ -2285,17 +2285,108 @@ function renderPlayerLife(player, lifeAreaId) {
     lifeArea.querySelectorAll(".life-count").forEach(counter => counter.remove());
     lifeArea.querySelectorAll(".life-drop-zone").forEach(zone => zone.remove());
 
+    const playerKey = player === gameState.player1 ? "player1" : "player2";
+
     // Render life cards (face-down by default)
-    player.life.forEach(lifeCard => {
+    player.life.forEach((lifeCard, lifeIndex) => {
         const cardElement = document.createElement("div");
         cardElement.className = "life-card";
+        cardElement.draggable = true;
+        cardElement.setAttribute("data-card-source", "life");
+        cardElement.setAttribute("data-player", playerKey);
+        cardElement.setAttribute("data-life-index", lifeIndex);
 
         const img = document.createElement("img");
 
-        // Always show face-down (card back) for life cards
-        img.src = cardBackImage;
-        img.alt = "Life Card";
-        img.className = "life-card-img";
+        // Show face-down (card back) for life cards, or revealed if faceUp
+        img.src = lifeCard?.faceUp && lifeCard.image ? lifeCard.image : cardBackImage;
+        img.alt = lifeCard?.faceUp && lifeCard.name ? lifeCard.name : "Life Card";
+        img.className = "life-card-img board-card-img";
+        img.setAttribute("data-card-image", img.src);
+        img.setAttribute("data-player", playerKey);
+        img.setAttribute("data-life-index", lifeIndex);
+        img.oncontextmenu = (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            
+            const menu = document.createElement("div");
+            menu.className = "context-menu";
+            menu.style.position = "fixed";
+            menu.style.top = event.clientY + "px";
+            menu.style.left = event.clientX + "px";
+            menu.style.zIndex = "10001";
+            menu.style.backgroundColor = "rgba(30, 30, 30, 0.95)";
+            menu.style.border = "1px solid #888";
+            menu.style.borderRadius = "4px";
+            menu.style.boxShadow = "0 4px 12px rgba(0, 0, 0, 0.5)";
+            
+            const options = [
+                {
+                    label: lifeCard?.faceUp ? "Hide Card" : "Reveal Card",
+                    action: () => {
+                        lifeCard.faceUp = !lifeCard.faceUp;
+                        renderLifeCards();
+                        window.addGameLog?.(`Life card ${lifeCard.faceUp ? "revealed" : "hidden"}`);
+                    }
+                },
+                {
+                    label: "Send to Top Deck",
+                    action: () => {
+                        player.deck.unshift(lifeCard);
+                        player.life.splice(lifeIndex, 1);
+                        renderLifeCards();
+                        window.renderDecks?.();
+                        window.addGameLog?.(`Card sent to top of deck`);
+                    }
+                },
+                {
+                    label: "Send to Bottom Deck",
+                    action: () => {
+                        player.deck.push(lifeCard);
+                        player.life.splice(lifeIndex, 1);
+                        renderLifeCards();
+                        window.renderDecks?.();
+                        window.addGameLog?.(`Card sent to bottom of deck`);
+                    }
+                },
+                {
+                    label: "Send to Trash",
+                    action: () => {
+                        if (!player.trash) player.trash = [];
+                        player.trash.push(lifeCard);
+                        player.life.splice(lifeIndex, 1);
+                        renderLifeCards();
+                        window.renderTrash?.();
+                        window.addGameLog?.(`Life card sent to trash`);
+                    }
+                }
+            ];
+            
+            options.forEach(opt => {
+                const btn = document.createElement("div");
+                btn.textContent = opt.label;
+                btn.style.padding = "8px 16px";
+                btn.style.cursor = "pointer";
+                btn.style.color = "#fff";
+                btn.style.borderBottom = "1px solid #555";
+                btn.style.fontSize = "14px";
+                btn.onmouseenter = () => btn.style.backgroundColor = "rgba(100, 150, 255, 0.3)";
+                btn.onmouseleave = () => btn.style.backgroundColor = "transparent";
+                btn.onclick = () => {
+                    opt.action();
+                    document.body.removeChild(menu);
+                };
+                menu.appendChild(btn);
+            });
+            
+            document.body.appendChild(menu);
+            
+            const closeMenu = () => {
+                if (menu.parentNode) document.body.removeChild(menu);
+                document.removeEventListener("click", closeMenu);
+            };
+            setTimeout(() => document.addEventListener("click", closeMenu), 0);
+        };
 
         cardElement.appendChild(img);
         lifeArea.appendChild(cardElement);

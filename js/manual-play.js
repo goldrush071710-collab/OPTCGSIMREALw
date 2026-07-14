@@ -272,6 +272,45 @@ const manualPlay = {
             }
         }, true);
 
+        // Drag life cards to other zones
+        document.addEventListener("dragstart", (e) => {
+            const handCard = e.target.closest(".hand-card.selectable-card");
+            if (handCard) return;
+            
+            const boardCard = e.target.closest(".board-card-img");
+            if (boardCard) return;
+            
+            const lifeCard = e.target.closest("[data-card-source='life']");
+            if (lifeCard) {
+                const playerKey = lifeCard.getAttribute("data-player");
+                const lifeIndex = parseInt(lifeCard.getAttribute("data-life-index"));
+                const player = gameState[playerKey];
+                
+                if (!player || !player.life[lifeIndex]) return;
+                
+                const card = player.life[lifeIndex];
+                console.log("✓ LIFE CARD DRAG START:", card.name || "Life Card", "index:", lifeIndex);
+                
+                e.dataTransfer.effectAllowed = "move";
+                e.dataTransfer.setData("cardInstanceId", card.instanceId);
+                e.dataTransfer.setData("playerKey", playerKey);
+                e.dataTransfer.setData("fromLife", "true");
+                e.dataTransfer.setData("lifeIndex", String(lifeIndex));
+                lifeCard.style.opacity = "0.5";
+                
+                highlightAllZones();
+            }
+        }, true);
+
+        document.addEventListener("dragend", (e) => {
+            const lifeCard = e.target.closest("[data-card-source='life']");
+            if (lifeCard) {
+                console.log("✓ LIFE CARD DRAG END");
+                lifeCard.style.opacity = "1";
+                clearAllHighlights();
+            }
+        }, true);
+
         // DON attachment system - click to select DON, then click card to attach
         let selectedDonCard = null;  // Track which DON card is selected
         let selectedDonPlayer = null;
@@ -431,8 +470,10 @@ const manualPlay = {
             const fromHand = e.dataTransfer.getData("fromHand");
             const fromDonArea = e.dataTransfer.getData("fromDonArea");
             const fromDeck = e.dataTransfer.getData("fromDeck");
+            const fromLife = e.dataTransfer.getData("fromLife");
+            const lifeIndex = parseInt(e.dataTransfer.getData("lifeIndex") || "-1");
             
-            console.log("DROP fired:", {cardInstanceId, playerKey, fromHand, fromDonArea, fromDeck});
+            console.log("DROP fired:", {cardInstanceId, playerKey, fromHand, fromDonArea, fromDeck, fromLife});
             
             if (!cardInstanceId || !playerKey) {
                 console.log("✗ No card data");
@@ -450,6 +491,9 @@ const manualPlay = {
             } else if (fromDeck === "true") {
                 // Card from deck to board/hand/life
                 handleDeckCardDrop(e, cardInstanceId, playerKey);
+            } else if (fromLife === "true") {
+                // Card from life to another zone
+                handleLifeCardDrop(e, cardInstanceId, playerKey, lifeIndex);
             } else if (fromHand === "true") {
                 // Card from hand to board
                 handleHandCardDrop(e, cardInstanceId, playerKey);
@@ -545,6 +589,98 @@ const manualPlay = {
                 player.deck.push(card);
                 console.log("✗ No valid drop zone, card returned to deck");
                 window.renderDecks?.();
+            }
+        };
+        
+        // Handler for life card drops
+        const handleLifeCardDrop = (e, cardInstanceId, playerKey, lifeIndex) => {
+            const player = gameState[playerKey];
+            if (!player || lifeIndex < 0 || !player.life[lifeIndex]) {
+                console.log("✗ Life card not found");
+                return;
+            }
+            
+            const card = player.life[lifeIndex];
+            console.log("✓ Dragging life card:", card.name || "Life Card");
+            
+            // Check drop zones
+            const lifeArea = e.target.closest(".life-area");
+            const handArea = e.target.closest(".hand");
+            const charArea = e.target.closest(".character-area");
+            const stageArea = e.target.closest(".stage-area");
+            const trashArea = e.target.closest(".trash-area");
+            const deckArea = e.target.closest(".deck-area");
+            
+            // Remove from life
+            player.life.splice(lifeIndex, 1);
+            console.log("✓ Removed from life at index", lifeIndex);
+            
+            if (lifeArea) {
+                // Moving to another life area (self or opponent) or reordering
+                const rect = lifeArea.getBoundingClientRect();
+                const midY = rect.top + rect.height / 2;
+                const isTop = e.clientY < midY;
+                
+                if (isTop) {
+                    player.life.unshift(card);
+                    console.log("✓ Added to TOP of life");
+                } else {
+                    player.life.push(card);
+                    console.log("✓ Added to BOTTOM of life");
+                }
+                
+                window.renderLifeCards?.();
+            } else if (handArea) {
+                player.hand.push(card);
+                console.log("✓ Added to hand");
+                window.renderHands?.();
+                window.renderLifeCards?.();
+            } else if (charArea) {
+                if (!player.characters) player.characters = [];
+                while (player.characters.length < 5) player.characters.push(null);
+                const slotIndex = player.characters.findIndex(c => !c);
+                if (slotIndex === -1) {
+                    console.log("✗ No empty character slots");
+                    player.life.push(card);
+                    window.renderLifeCards?.();
+                    return;
+                }
+                player.characters[slotIndex] = card;
+                console.log("✓ Added to character slot", slotIndex);
+                window.renderCharacters?.();
+                window.renderLifeCards?.();
+            } else if (stageArea) {
+                player.stage = card;
+                console.log("✓ Added to stage");
+                window.renderStages?.();
+                window.renderLifeCards?.();
+            } else if (trashArea) {
+                if (!player.trash) player.trash = [];
+                player.trash.push(card);
+                console.log("✓ Added to trash");
+                window.renderTrash?.();
+                window.renderLifeCards?.();
+            } else if (deckArea) {
+                // Determine if top or bottom based on mouse Y position
+                const rect = deckArea.getBoundingClientRect();
+                const midY = rect.top + rect.height / 2;
+                const isTop = e.clientY < midY;
+                
+                if (isTop) {
+                    player.deck.unshift(card);
+                    console.log("✓ Added to TOP of deck");
+                } else {
+                    player.deck.push(card);
+                    console.log("✓ Added to BOTTOM of deck");
+                }
+                
+                window.renderDecks?.();
+                window.renderLifeCards?.();
+            } else {
+                // No valid zone, put card back
+                player.life.push(card);
+                console.log("✗ No valid drop zone, card returned to life");
+                window.renderLifeCards?.();
             }
         };
         
