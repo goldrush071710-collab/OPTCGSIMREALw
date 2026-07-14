@@ -123,6 +123,7 @@ const manualPlay = {
                 console.log("dragstart on:", handCard, "dataAttrs:", handCard.dataset);
                 e.dataTransfer.effectAllowed = "move";
                 e.dataTransfer.setData("cardInstanceId", handCard.getAttribute("data-card-instance-id") || "");
+                e.dataTransfer.setData("playerKey", handCard.getAttribute("data-player") || "");
                 e.dataTransfer.setData("text/html", handCard.innerHTML);
                 handCard.style.opacity = "0.5";
                 handCard.style.cursor = "grabbing";
@@ -160,21 +161,39 @@ const manualPlay = {
                 zone.style.background = "";
                 
                 const cardInstanceId = e.dataTransfer.getData("cardInstanceId");
-                console.log("Drop detected, cardInstanceId:", cardInstanceId);
+                const playerKey = e.dataTransfer.getData("playerKey");
+                console.log("Drop detected, cardInstanceId:", cardInstanceId, "playerKey:", playerKey, "zone:", zone.id);
                 
-                // Find the hand card by data attribute
-                if (cardInstanceId) {
-                    const cardElement = document.querySelector(`.hand-card[data-card-instance-id="${cardInstanceId}"]`);
-                    if (cardElement && cardElement.parentNode) {
-                        // Clone and move the card to show it's been played
-                        const clone = cardElement.cloneNode(true);
-                        clone.style.opacity = "1";
-                        clone.style.cursor = "grab";
-                        zone.appendChild(clone);
-                        console.log("Card moved to zone:", zone.className);
-                        // Optionally hide the original in hand
-                        cardElement.style.opacity = "0.3";
+                if (cardInstanceId && playerKey) {
+                    // Get the current player based on hand owner
+                    const player = gameState[playerKey];
+                    if (!player) return;
+                    
+                    // Find and remove card from hand
+                    const cardIndex = player.hand.findIndex(c => c.instanceId === cardInstanceId);
+                    if (cardIndex === -1) return;
+                    
+                    const card = player.hand[cardIndex];
+                    player.hand.splice(cardIndex, 1);
+                    
+                    // Re-render hand to remove the card from display
+                    window.renderHands?.();
+                    
+                    // Add to appropriate zone based on zone ID
+                    if (zone.id === `${playerKey}StageArea`) {
+                        player.stage.push(card);
+                    } else if (zone.id === `${playerKey}TrashArea`) {
+                        player.trash.push(card);
+                    } else if (zone.id === `${playerKey}DonArea`) {
+                        // Don area is for DON cards, not character cards - skip
+                        player.hand.push(card); // Put it back
+                        return;
                     }
+                    
+                    // Re-render board to show card in new zone
+                    window.renderStages?.();
+                    
+                    console.log("Card removed from hand and moved to zone");
                 }
             }, false);
         });
