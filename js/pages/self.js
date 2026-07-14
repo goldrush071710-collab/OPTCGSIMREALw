@@ -2123,6 +2123,11 @@ function renderDeck(player, deckAreaId) {
         img.draggable = true;
         img.setAttribute("data-card-source", "deck");
         img.setAttribute("data-player", player === gameState.player1 ? "player1" : "player2");
+        img.oncontextmenu = (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            showDeckViewer(player);
+        };
 
         deckArea.appendChild(img);
     } else {
@@ -2134,6 +2139,206 @@ function renderDeck(player, deckAreaId) {
     count.textContent = player.deck.length;
 
     deckArea.appendChild(count);
+}
+
+function showDeckViewer(player) {
+    const overlay = document.createElement("div");
+    overlay.className = "look-top-overlay";
+    overlay.id = "deckViewerOverlay";
+    overlay.style.position = "fixed";
+    overlay.style.top = "0";
+    overlay.style.left = "0";
+    overlay.style.width = "100%";
+    overlay.style.height = "100%";
+    overlay.style.backgroundColor = "rgba(0, 0, 0, 0.7)";
+    overlay.style.display = "flex";
+    overlay.style.alignItems = "center";
+    overlay.style.justifyContent = "center";
+    overlay.style.zIndex = "10000";
+
+    const popup = document.createElement("div");
+    popup.className = "look-top-popup";
+    popup.style.width = "90%";
+    popup.style.maxWidth = "800px";
+    popup.style.maxHeight = "80vh";
+    popup.style.backgroundColor = "rgba(30, 30, 30, 0.98)";
+    popup.style.border = "2px solid #888";
+    popup.style.borderRadius = "8px";
+    popup.style.display = "flex";
+    popup.style.flexDirection = "column";
+    popup.style.overflow = "hidden";
+
+    const title = document.createElement("h2");
+    title.textContent = `${player.name}'s Deck`;
+    title.style.color = "#fff";
+    title.style.padding = "16px";
+    title.style.margin = "0";
+    title.style.borderBottom = "1px solid #555";
+
+    const toolbar = document.createElement("div");
+    toolbar.style.padding = "12px";
+    toolbar.style.borderBottom = "1px solid #555";
+    toolbar.style.display = "flex";
+    toolbar.style.gap = "8px";
+
+    const revealAllBtn = document.createElement("button");
+    revealAllBtn.textContent = "Reveal All";
+    revealAllBtn.style.padding = "6px 12px";
+    revealAllBtn.style.backgroundColor = "#4CAF50";
+    revealAllBtn.style.color = "white";
+    revealAllBtn.style.border = "none";
+    revealAllBtn.style.borderRadius = "4px";
+    revealAllBtn.style.cursor = "pointer";
+    revealAllBtn.onclick = () => {
+        player.deck.forEach(card => card.faceUp = true);
+        removeDeckViewer();
+        showDeckViewer(player);
+        addGameLog(`${player.name}'s deck revealed`);
+    };
+    toolbar.appendChild(revealAllBtn);
+
+    const cardGrid = document.createElement("div");
+    cardGrid.style.overflowY = "auto";
+    cardGrid.style.flex = "1";
+    cardGrid.style.padding = "12px";
+    cardGrid.style.display = "grid";
+    cardGrid.style.gridTemplateColumns = "repeat(auto-fill, minmax(120px, 1fr))";
+    cardGrid.style.gap = "12px";
+
+    // Show deck from top to bottom (last element is top)
+    [...player.deck].reverse().forEach((card, displayIndex) => {
+        const deckIndex = player.deck.length - 1 - displayIndex;
+        
+        const cardFrame = document.createElement("div");
+        cardFrame.style.position = "relative";
+        cardFrame.style.display = "flex";
+        cardFrame.style.flexDirection = "column";
+        cardFrame.style.backgroundColor = "#222";
+        cardFrame.style.border = "1px solid #666";
+        cardFrame.style.borderRadius = "4px";
+        cardFrame.style.overflow = "hidden";
+
+        const cardImg = document.createElement("img");
+        cardImg.src = card.faceUp && card.image ? card.image : cardBackImage;
+        cardImg.alt = card.faceUp && card.name ? card.name : "Card";
+        cardImg.style.width = "100%";
+        cardImg.style.height = "160px";
+        cardImg.style.objectFit = "cover";
+
+        const cardButtons = document.createElement("div");
+        cardButtons.style.display = "flex";
+        cardButtons.style.flexDirection = "column";
+        cardButtons.style.gap = "4px";
+        cardButtons.style.padding = "6px";
+        cardButtons.style.backgroundColor = "#111";
+
+        const revealBtn = document.createElement("button");
+        revealBtn.textContent = card.faceUp ? "Hide" : "Reveal";
+        revealBtn.style.padding = "4px 8px";
+        revealBtn.style.fontSize = "11px";
+        revealBtn.style.backgroundColor = "#2196F3";
+        revealBtn.style.color = "white";
+        revealBtn.style.border = "none";
+        revealBtn.style.borderRadius = "2px";
+        revealBtn.style.cursor = "pointer";
+        revealBtn.onclick = () => {
+            card.faceUp = !card.faceUp;
+            removeDeckViewer();
+            showDeckViewer(player);
+        };
+
+        const handBtn = document.createElement("button");
+        handBtn.textContent = "→ Hand";
+        handBtn.style.padding = "4px 8px";
+        handBtn.style.fontSize = "11px";
+        handBtn.style.backgroundColor = "#FF9800";
+        handBtn.style.color = "white";
+        handBtn.style.border = "none";
+        handBtn.style.borderRadius = "2px";
+        handBtn.style.cursor = "pointer";
+        handBtn.onclick = () => {
+            player.hand.push(card);
+            player.deck.splice(deckIndex, 1);
+            window.renderHands?.();
+            window.renderDecks?.();
+            removeDeckViewer();
+            addGameLog(`Card moved to ${player.name}'s hand`);
+        };
+
+        const bottomBtn = document.createElement("button");
+        bottomBtn.textContent = "↓ Bottom";
+        bottomBtn.style.padding = "4px 8px";
+        bottomBtn.style.fontSize = "11px";
+        bottomBtn.style.backgroundColor = "#9C27B0";
+        bottomBtn.style.color = "white";
+        bottomBtn.style.border = "none";
+        bottomBtn.style.borderRadius = "2px";
+        bottomBtn.style.cursor = "pointer";
+        bottomBtn.onclick = () => {
+            // Move to bottom = position 0 (front of array)
+            player.deck.splice(deckIndex, 1);
+            player.deck.unshift(card);
+            window.renderDecks?.();
+            removeDeckViewer();
+            showDeckViewer(player);
+            addGameLog(`Card moved to bottom of ${player.name}'s deck`);
+        };
+
+        const trashBtn = document.createElement("button");
+        trashBtn.textContent = "🗑 Trash";
+        trashBtn.style.padding = "4px 8px";
+        trashBtn.style.fontSize = "11px";
+        trashBtn.style.backgroundColor = "#F44336";
+        trashBtn.style.color = "white";
+        trashBtn.style.border = "none";
+        trashBtn.style.borderRadius = "2px";
+        trashBtn.style.cursor = "pointer";
+        trashBtn.onclick = () => {
+            if (!player.trash) player.trash = [];
+            player.trash.push(card);
+            player.deck.splice(deckIndex, 1);
+            window.renderTrash?.();
+            window.renderDecks?.();
+            removeDeckViewer();
+            addGameLog(`Card moved to ${player.name}'s trash`);
+        };
+
+        cardButtons.appendChild(revealBtn);
+        cardButtons.appendChild(handBtn);
+        cardButtons.appendChild(bottomBtn);
+        cardButtons.appendChild(trashBtn);
+
+        cardFrame.appendChild(cardImg);
+        cardFrame.appendChild(cardButtons);
+        cardGrid.appendChild(cardFrame);
+    });
+
+    const closeButton = document.createElement("button");
+    closeButton.textContent = "Close";
+    closeButton.style.padding = "8px 16px";
+    closeButton.style.backgroundColor = "#666";
+    closeButton.style.color = "white";
+    closeButton.style.border = "none";
+    closeButton.style.cursor = "pointer";
+    closeButton.style.alignSelf = "flex-end";
+    closeButton.onclick = removeDeckViewer;
+
+    popup.appendChild(title);
+    popup.appendChild(toolbar);
+    popup.appendChild(cardGrid);
+    popup.appendChild(closeButton);
+
+    overlay.appendChild(popup);
+    overlay.onclick = (e) => {
+        if (e.target === overlay) removeDeckViewer();
+    };
+
+    document.body.appendChild(overlay);
+}
+
+function removeDeckViewer() {
+    const overlay = document.getElementById("deckViewerOverlay");
+    if (overlay) overlay.remove();
 }
 
 // =========================

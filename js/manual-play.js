@@ -545,10 +545,10 @@ const manualPlay = {
                 };
                 
                 if (isTop) {
-                    player.life.unshift(lifeCard);
+                    player.life.push(lifeCard);  // Top of life pile = end of array
                     console.log("✓ Added to TOP of life");
                 } else {
-                    player.life.push(lifeCard);
+                    player.life.unshift(lifeCard);  // Bottom of life pile = front of array
                     console.log("✓ Added to BOTTOM of life");
                 }
                 
@@ -622,10 +622,10 @@ const manualPlay = {
                 const isTop = e.clientY < midY;
                 
                 if (isTop) {
-                    player.life.unshift(card);
+                    player.life.push(card);  // Top of life pile = end of array
                     console.log("✓ Added to TOP of life");
                 } else {
-                    player.life.push(card);
+                    player.life.unshift(card);  // Bottom of life pile = front of array
                     console.log("✓ Added to BOTTOM of life");
                 }
                 
@@ -667,10 +667,10 @@ const manualPlay = {
                 const isTop = e.clientY < midY;
                 
                 if (isTop) {
-                    player.deck.unshift(card);
+                    player.deck.push(card);  // Top = end of array (what we draw from)
                     console.log("✓ Added to TOP of deck");
                 } else {
-                    player.deck.push(card);
+                    player.deck.unshift(card);  // Bottom = front of array
                     console.log("✓ Added to BOTTOM of deck");
                 }
                 
