@@ -21,12 +21,16 @@
         <h3>Settings</h3>
         <div class="sidebar-toggles">
           <div class="toggle-item">
-            <input type="checkbox" id="autoPassToggle">
-            <label for="autoPassToggle">Auto Pass</label>
+            <input type="checkbox" id="autoDrawToggle">
+            <label for="autoDrawToggle">Auto Draw</label>
           </div>
           <div class="toggle-item">
             <input type="checkbox" id="autoDonToggle">
-            <label for="autoDonToggle">Auto Don</label>
+            <label for="autoDonToggle">Auto DON!!</label>
+          </div>
+          <div class="toggle-item">
+            <input type="checkbox" id="autoHandDrawToggle">
+            <label for="autoHandDrawToggle">Auto Hand Draw</label>
           </div>
           <div class="toggle-item">
             <input type="checkbox" id="autoLifeToggle">
@@ -68,6 +72,7 @@
       <div class="phase-info">
         <div class="phase-label">Phase</div>
         <div class="phase-display" id="phaseDisplay">Your Turn</div>
+        <button class="tool-btn secondary" id="nextTurnBtn" style="width: 100%; margin-top: 8px;">Next Turn</button>
       </div>
     </aside>
 
@@ -77,8 +82,6 @@
 
         <div class="game-layout">
             <section class="game-board">
-
-                <svg id="attackArrowOverlay" class="attack-arrow-overlay"></svg>
 
                 <div class="hand opponent-hand" id="player2Hand"></div>
         
@@ -110,8 +113,6 @@
                     <div class="area don-area" id="player2DonArea"></div>
                     <div class="area trash-area" id="player2TrashArea"></div>
                 </section>
-
-                <div class="battle-controls" id="battleControls"></div>
         
                 <section class="play-area player-area">
                     <div class="character-area">
@@ -156,8 +157,7 @@
                 </div>
 
                 <div class="phase-controls">
-                    <button id="phaseButton" class="phase-button">Starting...</button>
-                    <button id="nextPhaseButton" class="phase-button secondary-phase-button" type="button" disabled>Next Phase</button>
+                    <div class="phase-display" id="phaseDisplay">Your Turn</div>
                 </div>
 
                 <div class="game-log">
@@ -172,18 +172,10 @@
     <script src="../js/core/phases.js?v=creation-13"></script>
     <script src="../js/ui/manual-board.js?v=manual-board-1"></script>
     <script src="../js/ui/manual-gameplay.js?v=manual-1"></script>
-    <script src="../js/core/effectBlocks.js?v=blocks-1"></script>
-    <script src="../js/core/effectBlockParser.js?v=blocks-1"></script>
-    <script src="../js/core/effectBlockValidator.js?v=blocks-1"></script>
-    <script src="../js/core/customEffectV2.js?v=custom-v2-10"></script>
 
     <script src="../js/cards/cardDatabase.js?v=creation-14"></script>
     <script src="../js/cards/decks.js?v=creation-13"></script>
     <script src="../js/core/deckParser.js"></script>
-
-    <script src="../js/core/effects.js?v=creation-14"></script>
-    <script src="../js/core/gameInteractions.js?v=bleach-effects-1"></script>
-    <script src="../js/core/customEffectV2Engine.js?v=custom-v2-10"></script>
 
     <script src="../js/pages/self.js?v=bleach-effects-1"></script>
 </body>

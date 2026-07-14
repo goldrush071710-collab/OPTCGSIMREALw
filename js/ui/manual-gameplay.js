@@ -6,12 +6,14 @@ const manualGameplay = {
     state: {
         life: 0,
         currentPhase: "Your Turn",
+        currentPlayer: "player1",
         selectedCard: null,
         arrowMode: false,
         noteMode: false,
         settings: {
-            autoPass: false,
-            autoDonDraw: false,
+            autoDraw: false,
+            autoDon: false,
+            autoHandDraw: false,
             autoLife: false
         },
         actions: [], // for undo
@@ -33,13 +35,17 @@ const manualGameplay = {
         const self = this;
 
         // Toggles
-        document.getElementById("autoPassToggle")?.addEventListener("change", (e) => {
-            this.state.settings.autoPass = e.target.checked;
-            this.logAction("toggled auto pass");
+        document.getElementById("autoDrawToggle")?.addEventListener("change", (e) => {
+            this.state.settings.autoDraw = e.target.checked;
+            this.logAction("toggled auto draw");
         });
         document.getElementById("autoDonToggle")?.addEventListener("change", (e) => {
-            this.state.settings.autoDonDraw = e.target.checked;
-            this.logAction("toggled auto don draw");
+            this.state.settings.autoDon = e.target.checked;
+            this.logAction("toggled auto don");
+        });
+        document.getElementById("autoHandDrawToggle")?.addEventListener("change", (e) => {
+            this.state.settings.autoHandDraw = e.target.checked;
+            this.logAction("toggled auto hand draw");
         });
         document.getElementById("autoLifeToggle")?.addEventListener("change", (e) => {
             this.state.settings.autoLife = e.target.checked;
@@ -60,6 +66,9 @@ const manualGameplay = {
         document.getElementById("lifeMinus5")?.addEventListener("click", () => this.adjustLife(-5));
         document.getElementById("lifePlus5")?.addEventListener("click", () => this.adjustLife(5));
         document.getElementById("lifeDisplay")?.addEventListener("click", () => this.promptLife());
+
+        // Turn control
+        document.getElementById("nextTurnBtn")?.addEventListener("click", () => this.nextTurn());
     },
 
     // Drag and drop setup
@@ -294,12 +303,11 @@ const manualGameplay = {
     },
 
     // Turn management
-    endTurn() {
-        if (this.state.autoPass) {
-            this.state.currentPhase = this.state.currentPhase === "Your Turn" ? "Opponent's Turn" : "Your Turn";
-            this.updateDisplay();
-        }
-        this.saveAction({ type: "endTurn" });
+    nextTurn() {
+        this.state.currentPlayer = this.state.currentPlayer === "player1" ? "player2" : "player1";
+        this.state.currentPhase = this.state.currentPlayer === "player1" ? "Your Turn" : "Opponent's Turn";
+        this.updateDisplay();
+        this.saveAction({ type: "nextTurn", player: this.state.currentPlayer });
     },
 
     // Undo system

@@ -317,126 +317,12 @@ body {
     z-index: 1000;
 }
 
-.phase-button {
-    background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
-    color: white;
-
-    border: none;
-    border-radius: 10px;
-
-    padding: 14px 24px;
-
-    font-size: 1rem;
-    font-weight: 800;
-
-    cursor: pointer;
-
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
-    transition: all 0.25s ease;
-
-    width: 100%;
-}
-
-.phase-button:hover {
-    transform: translateY(-2px);
-}
-
-.dice-roll-display {
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    gap: 14px;
-    align-items: center;
-
-    padding: 14px;
-
-    border: 3px solid rgba(0, 0, 0, 0.9);
-    border-radius: 10px;
-
-    background:
-        linear-gradient(135deg, rgba(18, 18, 22, 0.96), rgba(42, 42, 48, 0.94));
-    color: white;
-
-    box-shadow:
-        0 12px 28px rgba(0, 0, 0, 0.38),
-        inset 0 0 0 1px rgba(255, 255, 255, 0.08);
-}
-
-.d20-roll {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-}
-
-.d20-die {
-    width: 74px;
-    height: 74px;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    color: white;
-    font-size: 1.55rem;
-    font-weight: 900;
-
-    clip-path: polygon(50% 0%, 92% 18%, 100% 62%, 72% 100%, 28% 100%, 0% 62%, 8% 18%);
-
-    border: 2px solid rgba(255, 255, 255, 0.8);
-    box-shadow:
-        0 9px 18px rgba(0, 0, 0, 0.45),
-        inset 0 0 16px rgba(255, 255, 255, 0.22);
-}
-
-.blue-d20 .d20-die {
-    background:
-        radial-gradient(circle at 35% 25%, rgba(255, 255, 255, 0.38), transparent 34%),
-        linear-gradient(145deg, #31a8ff 0%, #1354d8 62%, #082b83 100%);
-}
-
-.red-d20 .d20-die {
-    background:
-        radial-gradient(circle at 35% 25%, rgba(255, 255, 255, 0.38), transparent 34%),
-        linear-gradient(145deg, #ff5b63 0%, #d7193a 62%, #7d0920 100%);
-}
-
-.d20-die.rolling {
-    animation: d20Roll 0.68s cubic-bezier(0.2, 0.82, 0.34, 1.28);
-}
-
-.d20-die.rolled {
-    animation: d20Settle 0.32s ease-out;
-}
-
-.d20-label,
-.dice-roll-center,
-.dice-roll-result {
-    font-size: 0.78rem;
-    font-weight: 900;
-    text-transform: uppercase;
-    letter-spacing: 0;
-}
-
-.dice-roll-center {
-    color: rgba(255, 255, 255, 0.75);
-}
-
-.dice-roll-result {
-    grid-column: 1 / -1;
-    padding-top: 4px;
-
-    color: #66ff99;
-    text-align: center;
-}
-
 .turn-order-buttons {
-    display: flex;
-    gap: 10px;
+    display: none;
 }
 
 .choice-buttons {
-    display: flex;
-    gap: 10px;
+    display: none;
 }
 
 /* =========================
@@ -1290,64 +1176,38 @@ body {
    Battle Controls
 ========================= */
 
+/* Battle controls and buttons are now hidden - no longer needed for manual gameplay */
+
 .battle-controls {
-    width: 1200px;
-    min-height: 48px;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-
-    padding: 4px 8px;
-    box-sizing: border-box;
+    display: none;
 }
 
 .battle-button {
-    min-width: 180px;
-
-    padding: 10px 18px;
-
-    border: none;
-    border-radius: 10px;
-
-    background: linear-gradient(135deg, #ff9966 0%, #ff5e62 100%);
-    color: white;
-
-    font-size: 0.95rem;
-    font-weight: 900;
-
-    cursor: pointer;
-
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-    transition: 0.2s ease;
+    display: none;
 }
 
 .battle-button.player1-resolve {
-    background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+    display: none;
 }
 
 .battle-button.player2-resolve {
-    background: linear-gradient(135deg, #ff5e62 0%, #ff9966 100%);
+    display: none;
 }
 
 .battle-button.skip-block {
-    background: linear-gradient(135deg, #ffb347 0%, #ff7b00 100%);
+    display: none;
 }
 
 .cancel-attack-button-on-card {
-    background: linear-gradient(135deg, #ff3333 0%, #990000 100%);
+    display: none;
 }
 
 .blocker-target {
-    outline: 3px solid #ff9f1c;
-    box-shadow: 0 0 18px rgba(255, 159, 28, 0.95);
-    cursor: pointer;
-    animation: blockerPulse 1s ease-in-out infinite;
+    display: none;
 }
 
 .battle-button.counter-phase {
-    background: linear-gradient(135deg, #8e54e9 0%, #4776e6 100%);
+    display: none;
 }
 
 @keyframes blockerPulse {
@@ -1365,26 +1225,24 @@ body {
 }
 
 .battle-button:hover:not(:disabled) {
-    transform: translateY(-2px);
+    display: none;
 }
 
 .battle-button:disabled {
-    background: #555;
-    color: #aaa;
-    cursor: not-allowed;
-    opacity: 0.7;
-    box-shadow: none;
+    display: none;
 }
 
+/* Attack targeting and arrows are now hidden */
+
 .attack-target {
-    cursor: pointer;
-    outline: 3px solid #ff4d4d;
-    box-shadow: 0 0 18px rgba(255, 77, 77, 0.95);
+    cursor: default;
+    outline: none;
+    box-shadow: none;
     border-radius: 8px;
 }
 
 .attack-target:hover {
-    transform: translateY(-3px);
+    transform: none;
 }
 
 .board-card-rested {
@@ -1544,28 +1402,18 @@ body {
 
 /* Attack Arrow Overlay */
 
+/* Attack arrows are no longer used - board is fully manual */
+
 .attack-arrow-overlay {
-    position: absolute;
-    inset: 0;
-
-    width: 100%;
-    height: 100%;
-
-    pointer-events: none;
-
-    z-index: 500;
+    display: none;
 }
 
 .attack-arrow-line {
-    stroke: #ff3333;
-    stroke-width: 6;
-    stroke-linecap: round;
-    filter: drop-shadow(0 0 8px rgba(255, 50, 50, 0.9));
+    display: none;
 }
 
 .attack-arrow-head {
-    fill: #ff3333;
-    filter: drop-shadow(0 0 8px rgba(255, 50, 50, 0.9));
+    display: none;
 }
 
 /* =========================
@@ -2359,11 +2207,6 @@ body {
         z-index: 1000;
     }
 
-    .phase-button {
-        padding: 12px 20px;
-        font-size: 0.9em;
-    }
-
     .phase-info {
         font-size: 0.8em;
         padding: 8px 12px;
@@ -2484,11 +2327,6 @@ body {
         left: 5px;
     }
 
-    .phase-button {
-        padding: 10px 16px;
-        font-size: 0.8em;
-    }
-
     .phase-info {
         font-size: 0.75em;
         padding: 6px 10px;
@@ -2597,11 +2435,6 @@ body {
     .phase-controls {
         bottom: 2px;
         left: 2px;
-    }
-
-    .phase-button {
-        padding: 8px 12px;
-        font-size: 0.7em;
     }
 
     .phase-info {

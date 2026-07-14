@@ -9,6 +9,35 @@ const donBackImage = "../images/basic/card-back-don.webp";
 const donImage = "../images/basic/card-front-don.webp";
 
 // =========================
+// Stub Functions for Removed Game Mechanics
+// =========================
+
+// These stub functions replace the game mechanic functions that were removed.
+// All game logic has been disabled to make the board fully manual.
+
+window.CardEffects = {
+    getAvailableBlockers: () => [],
+    canBlock: () => false,
+    hasCardName: () => false,
+    canAttackOnTurnPlayed: () => false,
+    canAttackCharactersOnTurnPlayed: () => false,
+    hasKeyword: () => false,
+    normalizeKeyword: (kw) => kw
+};
+
+function createCardInstance(card) {
+    return { ...card, instanceId: `card-${Math.random()}` };
+}
+
+function getCardPlayCost(card) {
+    return Number(card.cost ?? card.playCost ?? 0);
+}
+
+function getCardEffectiveCost(card) {
+    return getCardPlayCost(card);
+}
+
+// =========================
 // Online Stuff
 // =========================
 
@@ -227,83 +256,6 @@ function updateOnlineMatchInfo() {
     ].join(" | ");
 }
 
-function updateOnlinePhaseButton() {
-    if (!isOnlineMatch) return;
-
-    const phaseButton = document.getElementById("phaseButton");
-
-    if (!phaseButton) return;
-
-    const currentPlayer = onlinePublicState?.currentPlayer;
-    const currentPlayerText = currentPlayer
-        ? onlinePlayerLabels[currentPlayer] || currentPlayer.toUpperCase()
-        : "Waiting";
-    const dice = onlinePublicState?.setup?.dice || {};
-    const turnChoice = onlinePublicState?.setup?.turnChoice || {};
-
-    removeOnlineTurnChoiceButtons();
-    removeOnlineMulliganButtons();
-
-    if (onlinePublicState?.phase === "diceRoll") {
-        const ownRoll = dice[`${playerSlot}Roll`];
-        const canRoll = Boolean(onlineMultiplayerService && !dice.winner && (!ownRoll || dice.tie));
-
-        phaseButton.style.display = "block";
-        phaseButton.disabled = !canRoll;
-        phaseButton.textContent = dice.tie
-            ? "Reroll"
-            : ownRoll
-                ? "Waiting for roll"
-                : "Roll Dice";
-        phaseButton.title = dice.tie
-            ? "Tie roll. Both players must reroll."
-            : "Both players roll before turn order is chosen.";
-
-        if (dice.winner === playerSlot && !turnChoice.firstPlayer) {
-            phaseButton.disabled = true;
-            phaseButton.textContent = "Choose Turn Order";
-            createOnlineTurnChoiceButtons();
-        }
-
-        return;
-    }
-
-    if (onlinePublicState?.phase === "mulligan") {
-        const mulligan = onlinePublicState.setup?.mulligan || {};
-        const ownMulligan = mulligan[playerSlot] || {};
-
-        phaseButton.style.display = "block";
-        phaseButton.disabled = true;
-        phaseButton.textContent = ownMulligan.done
-            ? "Waiting for Mulligan"
-            : "Choose Mulligan";
-        phaseButton.title = "Both players must keep or mulligan before turn one starts.";
-
-        if (!ownMulligan.done) {
-            createOnlineMulliganButtons();
-        }
-
-        return;
-    }
-
-    const canPass = Boolean(
-        onlineMultiplayerService &&
-        roomCode &&
-        onlinePrivateState &&
-        isCurrentOnlinePlayer() &&
-        onlinePublicState?.phase === "main"
-    );
-
-    phaseButton.style.display = "block";
-    phaseButton.disabled = !canPass;
-    phaseButton.textContent = canPass
-        ? `End Turn (${onlinePlayerLabels[playerSlot] || playerSlot?.toUpperCase()})`
-        : `Waiting for ${currentPlayerText}`;
-    phaseButton.title = canPass
-        ? "End your synced online turn."
-        : "Only the current online player can end the turn.";
-}
-
 function applyOnlinePublicState(publicState = {}) {
     if (!isOnlineMatch) return;
 
@@ -338,12 +290,8 @@ function applyOnlinePublicState(publicState = {}) {
 
     applyOnlineStateToGame();
     updateOnlineMatchInfo();
-    updateOnlinePhaseButton();
     maybeRunOnlineTurnStart(turnStartKey);
     showOnlineRevealedCards();
-    showOnlineAttackLog();
-    applyOnlineCurrentAttack();
-    handleOnlineGameOver();
 }
 
 function removeOnlineTurnChoiceButtons() {
@@ -436,218 +384,6 @@ function showOnlineRevealedCards() {
         `${onlinePlayerLabels[latestReveal.player] || "Player"} revealed: ` +
         cards.map(card => card.name).join(", ")
     );
-}
-
-function showOnlineAttackLog() {
-    const attack = onlinePublicState?.currentAttack;
-
-    if (!attack?.id || onlineLastAttackKey === attack.id) return;
-
-    onlineLastAttackKey = attack.id;
-
-    addGameLog(
-        `${onlinePlayerLabels[attack.attackerSlot] || "Player"} attacked ` +
-        `${onlinePlayerLabels[attack.defenderSlot] || "opponent"}.`
-    );
-}
-
-function applyOnlineCurrentAttack() {
-    const attack = onlinePublicState?.currentAttack;
-
-    if (!isOnlineMatch || !gameState) return;
-
-    if (!attack) {
-        if (currentAttack || pendingBlock || onlineActiveAttackId) {
-            currentAttack = null;
-            pendingAttack = null;
-            pendingBlock = null;
-            clearAttackTargets();
-            clearBlockerTargets();
-            clearBattleControls();
-            clearAttackArrow();
-            gameState.currentPhase = onlinePublicState?.phase || "main";
-            renderLeaders();
-            renderCharacters();
-        }
-
-        onlineActiveAttackId = null;
-        onlineProcessedDefenderAttackEffectId = null;
-        return;
-    }
-
-    const attackerPlayerKey = getPlayerKeyFromOnlineSlot(attack.attackerSlot);
-    const defenderPlayerKey = getPlayerKeyFromOnlineSlot(attack.defenderSlot);
-
-    if (!attackerPlayerKey || !defenderPlayerKey) return;
-
-    if (onlineActiveAttackId === attack.id && currentAttack) {
-        const wasCounterPhase = currentAttack.counterPhaseStarted ||
-            gameState.currentPhase === "counterPhase";
-
-        currentAttack.targetPowerBonus = Number(attack.targetPowerBonus || 0);
-        currentAttack.target = { ...(attack.target || currentAttack.target) };
-        currentAttack.counterPhaseStarted = Boolean(attack.counterPhaseStarted || wasCounterPhase);
-        gameState.currentPhase = currentAttack.counterPhaseStarted
-            ? "counterPhase"
-            : "attackResolving";
-
-        renderLeaders();
-        renderCharacters();
-        drawAttackArrow(currentAttack.attacker, currentAttack.target);
-
-        if (maybeRunOnlineDefenderAttackEffects(attack)) {
-            return;
-        }
-
-        const battleControls = document.getElementById("battleControls");
-        const isWaitingForDefenderEffects = Boolean(
-            battleControls?.querySelector("[data-online-waiting-defender-effects='true']")
-        );
-
-        if (!battleControls?.children.length || (attack.defenderEffectsResolved && isWaitingForDefenderEffects)) {
-            renderOnlineAttackControls(attack);
-        }
-
-        return;
-    }
-
-    onlineActiveAttackId = attack.id;
-    currentAttack = {
-        id: attack.id,
-        attacker: { ...attack.attacker },
-        target: { ...attack.target },
-        attackerPlayerKey,
-        defenderPlayerKey,
-        targetPowerBonus: Number(attack.targetPowerBonus || 0),
-        counterPhaseStarted: Boolean(attack.counterPhaseStarted)
-    };
-    pendingAttack = null;
-    gameState.currentPhase = currentAttack.counterPhaseStarted
-        ? "counterPhase"
-        : "attackResolving";
-
-    clearAttackTargets();
-    clearBoardSelection();
-    clearHandSelection();
-    drawAttackArrow(currentAttack.attacker, currentAttack.target);
-
-    if (maybeRunOnlineDefenderAttackEffects(attack)) {
-        return;
-    }
-
-    renderOnlineAttackControls(attack);
-}
-
-function renderOnlineAttackControls(attack) {
-    if (!attack || !currentAttack) return;
-
-    const defenderPlayerKey = getPlayerKeyFromOnlineSlot(attack.defenderSlot);
-
-    if (!defenderPlayerKey) return;
-
-    if (attack.defenderSlot === playerSlot) {
-        if (!attack.defenderEffectsResolved) {
-            showWaitingForOnlineDefenderEffects(defenderPlayerKey);
-            return;
-        }
-
-        if (attack.counterPhaseStarted || currentAttack.counterPhaseStarted) {
-            showCounterPhaseControls(defenderPlayerKey, () => resolveCurrentAttack());
-        } else {
-            showResolveAttackButton(defenderPlayerKey, () => resolveCurrentAttack());
-        }
-    } else {
-        clearBattleControls();
-    }
-}
-
-function showWaitingForOnlineDefenderEffects(defenderPlayerKey) {
-    const battleControls = document.getElementById("battleControls");
-
-    if (!battleControls) return;
-
-    clearBattleControls();
-
-    const defenderName = gameState[defenderPlayerKey]?.name ?? "Defender";
-
-    const waitingButton = createBattleButton(
-        `${defenderName}: response effects`,
-        () => {},
-        true,
-        "counter-phase"
-    );
-
-    waitingButton.dataset.onlineWaitingDefenderEffects = "true";
-    battleControls.appendChild(waitingButton);
-}
-
-function maybeRunOnlineDefenderAttackEffects(attack) {
-    if (
-        !isOnlineMatch ||
-        !attack?.id ||
-        attack.defenderSlot !== playerSlot ||
-        attack.defenderEffectsResolved ||
-        onlineProcessedDefenderAttackEffectId === attack.id
-    ) {
-        return false;
-    }
-
-    const defenderPlayerKey = getPlayerKeyFromOnlineSlot(attack.defenderSlot);
-    const defenderPlayer = defenderPlayerKey ? gameState[defenderPlayerKey] : null;
-
-    if (!defenderPlayer) {
-        return false;
-    }
-
-    onlineProcessedDefenderAttackEffectId = attack.id;
-    showWaitingForOnlineDefenderEffects(defenderPlayerKey);
-
-    CardEffects.resolveWhenOpponentAttacksStageEffects(
-        gameState,
-        defenderPlayer,
-        ui
-    ).forEach(result => {
-        addGameLog(result.message);
-    });
-
-    promptOnOpponentAttackCharacterEffects(defenderPlayer, async () => {
-        await syncOnlineStateFromLocal();
-
-        if (isOnlineMatch) {
-            await syncOnlineAllPublicBoardsFromLocal();
-        }
-
-        if (!getBoardCardFromData(currentAttack?.target || attack.target)) {
-            addGameLog("Attack target left the field, so the attack ended.");
-
-            currentAttack = null;
-            pendingAttack = null;
-            pendingBlock = null;
-
-            clearAttackTargets();
-            clearBlockerTargets();
-            clearBattleControls();
-            clearAttackArrow();
-
-            gameState.currentPhase = "main";
-
-            await syncOnlineAllPublicBoardsFromLocal({
-                phase: "main",
-                currentAttack: null
-            });
-
-            return;
-        }
-
-        await syncOnlineCurrentAttack({
-            ...(onlinePublicState?.currentAttack || attack),
-            target: currentAttack?.target || attack.target,
-            targetPowerBonus: currentAttack?.targetPowerBonus || attack.targetPowerBonus || 0,
-            defenderEffectsResolved: true
-        });
-    });
-
-    return true;
 }
 
 function handleOnlineGameOver() {
@@ -1254,8 +990,6 @@ async function initializeGamePage() {
         setupLifeArea("lifeArea", "lifeToggleText");
         setupLifeArea("opponentLifeArea", "opponentLifeToggleText");
 
-        setupPhaseControls();
-
         updateDonDisplay();
         renderDecks();
         renderDonDecks();
@@ -1551,69 +1285,6 @@ function endGame(winnerPlayer, reasonTitle = "Victory", reasonText = "") {
 // Attack Arrow UI
 // =========================
 
-function clearAttackArrow() {
-    const overlay = document.getElementById("attackArrowOverlay");
-
-    if (!overlay) return;
-
-    overlay.innerHTML = "";
-}
-
-function drawAttackArrow(attackerData, targetData) {
-    const overlay = document.getElementById("attackArrowOverlay");
-
-    if (!overlay) return;
-
-    clearAttackArrow();
-
-    const attackerElement = getBoardElementFromData(attackerData);
-    const targetElement = getBoardElementFromData(targetData);
-
-    if (!attackerElement || !targetElement) return;
-
-    const overlayRect = overlay.getBoundingClientRect();
-    const attackerRect = attackerElement.getBoundingClientRect();
-    const targetRect = targetElement.getBoundingClientRect();
-
-    const startX = attackerRect.left + attackerRect.width / 2 - overlayRect.left;
-    const startY = attackerRect.top + attackerRect.height / 2 - overlayRect.top;
-
-    const endX = targetRect.left + targetRect.width / 2 - overlayRect.left;
-    const endY = targetRect.top + targetRect.height / 2 - overlayRect.top;
-
-    overlay.setAttribute("viewBox", `0 0 ${overlayRect.width} ${overlayRect.height}`);
-
-    const defs = document.createElementNS("http://www.w3.org/2000/svg", "defs");
-
-    const marker = document.createElementNS("http://www.w3.org/2000/svg", "marker");
-    marker.setAttribute("id", "attackArrowHead");
-    marker.setAttribute("markerWidth", "10");
-    marker.setAttribute("markerHeight", "10");
-    marker.setAttribute("refX", "8");
-    marker.setAttribute("refY", "3");
-    marker.setAttribute("orient", "auto");
-    marker.setAttribute("markerUnits", "strokeWidth");
-
-    const arrowHead = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    arrowHead.setAttribute("d", "M0,0 L0,6 L9,3 z");
-    arrowHead.setAttribute("class", "attack-arrow-head");
-
-    marker.appendChild(arrowHead);
-    defs.appendChild(marker);
-    overlay.appendChild(defs);
-
-    const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
-
-    line.setAttribute("x1", startX);
-    line.setAttribute("y1", startY);
-    line.setAttribute("x2", endX);
-    line.setAttribute("y2", endY);
-    line.setAttribute("class", "attack-arrow-line");
-    line.setAttribute("marker-end", "url(#attackArrowHead)");
-
-    overlay.appendChild(line);
-}
-
 function getBoardElementFromData(boardCardData) {
     if (!boardCardData) return null;
 
@@ -1670,74 +1341,6 @@ function setupLifeArea(areaId, textId) {
 // =========================
 // Phase Controls UI
 // =========================
-
-function setupPhaseControls() {
-    const phaseButton = document.getElementById("phaseButton");
-    const nextPhaseButton = document.getElementById("nextPhaseButton");
-
-    if (!phaseButton) return;
-
-    if (phaseButton.dataset.listenerAttached === "true") {
-        return;
-    }
-
-    phaseButton.dataset.listenerAttached = "true";
-
-    const phaseInfo = createPhaseLogProxy();
-
-    phaseButton.addEventListener("click", () => {
-        if (!gameState) {
-            return;
-        }
-
-        // Multiplayer controls are driven by Firebase public phase/current-player state.
-        if (isOnlineMatch) {
-            if (onlinePublicState?.phase === "diceRoll") {
-                handleOnlineDiceRoll();
-                return;
-            }
-
-            handleOnlinePassTurn();
-            return;
-        }
-
-        if (gameState.currentPhase === "gameOver") {
-            return;
-        }
-
-        if (gameState.currentPhase === "diceRoll") {
-            runDiceRollPhase(phaseButton, phaseInfo);
-            return;
-        }
-
-        if (gameState.currentPhase === "main") {
-            const passCheck = canPassTurnNow();
-
-            if (!passCheck.canPass) {
-                addGameLog(passCheck.reason);
-                updatePhaseButtonPassState();
-                return;
-            }
-
-            passTurn(phaseButton, phaseInfo);
-            return;
-        }
-    });
-
-    if (nextPhaseButton && nextPhaseButton.dataset.listenerAttached !== "true") {
-        nextPhaseButton.dataset.listenerAttached = "true";
-        nextPhaseButton.addEventListener("click", async () => {
-            if (typeof combatNextPhaseAction === "function") {
-                await combatNextPhaseAction();
-            }
-        });
-    }
-
-    if (document.body.dataset.passGuardInterval !== "true") {
-        document.body.dataset.passGuardInterval = "true";
-        window.setInterval(updatePhaseButtonPassState, 250);
-    }
-}
 
 function canPassTurnNow() {
     if (!gameState) {
@@ -1799,24 +1402,6 @@ function canPassTurnNow() {
     };
 }
 
-function updatePhaseButtonPassState() {
-    const phaseButton = document.getElementById("phaseButton");
-
-    if (!phaseButton || !gameState || gameState.currentPhase !== "main") {
-        return;
-    }
-
-    const passCheck = canPassTurnNow();
-
-    phaseButton.disabled = !passCheck.canPass;
-    phaseButton.title = passCheck.canPass
-        ? "Pass turn after all current actions are finished."
-        : passCheck.reason;
-}
-
-window.canPassTurnNow = canPassTurnNow;
-window.updatePhaseButtonPassState = updatePhaseButtonPassState;
-
 function autoStartSelfMatch() {
     if (isOnlineMatch || !gameState || gameState.currentPhase !== "diceRoll") {
         return;
@@ -1827,34 +1412,6 @@ function autoStartSelfMatch() {
 
     gameState.diceWinner = gameState.player1;
     selectTurnOrder("first", phaseButton, phaseInfo);
-}
-
-function createTurnOrderButtons(phaseButton, phaseInfo) {
-    removeChoiceButtons();
-
-    const choiceContainer = document.createElement("div");
-    choiceContainer.className = "choice-buttons";
-
-    const firstButton = document.createElement("button");
-    firstButton.className = "phase-button";
-    firstButton.textContent = "Go 1st";
-
-    const secondButton = document.createElement("button");
-    secondButton.className = "phase-button";
-    secondButton.textContent = "Go 2nd";
-
-    choiceContainer.appendChild(firstButton);
-    choiceContainer.appendChild(secondButton);
-
-    document.querySelector(".phase-controls").appendChild(choiceContainer);
-
-    firstButton.addEventListener("click", () => {
-        selectTurnOrder("first", phaseButton, phaseInfo);
-    });
-
-    secondButton.addEventListener("click", () => {
-        selectTurnOrder("second", phaseButton, phaseInfo);
-    });
 }
 
 function showDiceRollAnimation(player1Roll, player2Roll, winner) {
@@ -1989,34 +1546,6 @@ function showTurnBanner(title, subtitle = "", tone = "turn") {
 
 window.showTurnBanner = showTurnBanner;
 
-function createMulliganButtons(player, phaseButton, phaseInfo) {
-    removeChoiceButtons();
-
-    const choiceContainer = document.createElement("div");
-    choiceContainer.className = "choice-buttons";
-
-    const keepButton = document.createElement("button");
-    keepButton.className = "phase-button";
-    keepButton.textContent = "Keep Hand";
-
-    const mulliganButton = document.createElement("button");
-    mulliganButton.className = "phase-button";
-    mulliganButton.textContent = "Mulligan";
-
-    choiceContainer.appendChild(keepButton);
-    choiceContainer.appendChild(mulliganButton);
-
-    document.querySelector(".phase-controls").appendChild(choiceContainer);
-
-    keepButton.addEventListener("click", () => {
-        handleMulliganChoice(player, false, phaseButton, phaseInfo);
-    });
-
-    mulliganButton.addEventListener("click", () => {
-        handleMulliganChoice(player, true, phaseButton, phaseInfo);
-    });
-}
-
 function removeChoiceButtons() {
     const oldButtons = document.querySelector(".choice-buttons");
 
@@ -2028,28 +1557,6 @@ function removeChoiceButtons() {
 // =========================
 // Game Log
 // =========================
-
-function createPhaseLogProxy() {
-    let currentText = "";
-
-    return {
-        get innerHTML() {
-            return currentText;
-        },
-
-        set innerHTML(newText) {
-            const addedText = newText.startsWith(currentText)
-                ? newText.replace(currentText, "")
-                : newText;
-
-            currentText = newText;
-
-            if (addedText.trim() !== "") {
-                addGameLog(addedText);
-            }
-        }
-    };
-}
 
 function addGameLog(message) {
     const gameLogMessages = document.getElementById("gameLogMessages");
@@ -2635,7 +2142,6 @@ function renderLeader(player, areaId) {
     setupCardPreview();
     setupBoardLeaderSelection();
     setupBoardContextMenus();
-    setupAttackTargetSelection();
 }
 
 // =========================
@@ -2714,7 +2220,6 @@ function renderPlayerCharacters(player, playerKey) {
     setupCardPreview();
     setupBoardCharacterSelection();
     setupBoardContextMenus();
-    setupAttackTargetSelection();
 }
 
 function isDonAttachmentTarget(playerKey, card) {
@@ -3339,16 +2844,6 @@ function showSelectedCounterActions() {
     selectedHandCard.appendChild(counterButton);
 }
 
-function applyCounterPowerToCurrentAttack(counterPower) {
-    if (!currentAttack) return;
-
-    currentAttack.targetPowerBonus =
-        (currentAttack.targetPowerBonus || 0) + counterPower;
-
-    renderLeaders();
-    renderCharacters();
-}
-
 function clearSelectedCardActions() {
     document.querySelectorAll(".card-action-button-on-card").forEach(button => {
         button.remove();
@@ -3487,7 +2982,6 @@ function showSelectedBoardActions() {
     if (!player || !card) return;
 
     const actionButtons = [];
-    const activateMainEffect = getActivateMainEffect(card);
 
     const inspectButton = document.createElement("button");
 
@@ -3500,59 +2994,6 @@ function showSelectedBoardActions() {
     });
 
     actionButtons.push(inspectButton);
-
-    if (selectedBoardCardData.cardType === "leader" || selectedBoardCardData.cardType === "character") {
-        const attackButton = document.createElement("button");
-
-        attackButton.className = "board-action-button-on-card attack-action-button";
-        attackButton.textContent = "Attack";
-
-        if (!canSelectedBoardCardAttack()) {
-            attackButton.disabled = true;
-
-            if (gameState.currentPhase !== "main") {
-                attackButton.textContent = "Wait";
-                attackButton.title = "Attacks can only be declared during the Main Phase.";
-            } else if (gameState.currentPlayer !== player) {
-                attackButton.textContent = "Not Turn";
-                attackButton.title = `It is currently ${gameState.currentPlayer.name}'s turn.`;
-            } else if (!canCurrentPlayerAttack()) {
-                attackButton.textContent = "No Attack";
-                attackButton.title = `${player.name} cannot attack on their first turn.`;
-            } else if (selectedBoardCardData.cardType === "character" && isCharacterPlayedThisTurn(player, card) && !CardEffects.canAttackOnTurnPlayed(card) && !CardEffects.canAttackCharactersOnTurnPlayed(card)) {
-                attackButton.textContent = "New";
-                attackButton.title = `${card.name} cannot attack on the turn it was played.`;
-            } else if (selectedBoardCardData.cardType === "character" && isCharacterAttackLocked(card, player)) {
-                attackButton.textContent = "Locked";
-                attackButton.title = `${card.name} cannot attack due to an effect.`;
-            } else {
-                attackButton.textContent = "Rested";
-                attackButton.title = `${card.name} is not active and cannot attack.`;
-            }
-        }
-
-        attackButton.addEventListener("click", (event) => {
-            event.stopPropagation();
-
-            if (attackButton.disabled) return;
-
-            if (!selectedBoardCardData) return;
-
-            enterAttackTargetSelection({ ...selectedBoardCardData });
-        });
-
-        actionButtons.push(attackButton);
-    }
-
-    if (activateMainEffect) {
-        const activateMainButton = createActivateMainButton(
-            player,
-            card,
-            activateMainEffect
-        );
-
-        actionButtons.push(activateMainButton);
-    }
 
     if (selectedBoardCardData.cardType === "leader" || selectedBoardCardData.cardType === "character") {
         const breakdownButton = document.createElement("button");
@@ -3670,56 +3111,6 @@ function refreshSelectedBoardCardElement() {
     return true;
 }
 
-function getActivateMainEffect(card) {
-    return card?.effects?.find(effect => {
-        return effect.type === "activateMain" ||
-            window.CustomEffectV2Engine?.getEventType?.(effect) === "activateMain";
-    }) || null;
-}
-
-function canUseActivateMainEffect(player, card, effect) {
-    if (!player || !card || !effect) {
-        return false;
-    }
-
-    if (pendingAttack || currentAttack) {
-        return false;
-    }
-
-    if (gameState.currentPhase !== "main") {
-        return false;
-    }
-
-    if (gameState.currentPlayer !== player) {
-        return false;
-    }
-
-    if (window.CustomEffectV2Engine?.isV2Effect?.(effect)) {
-        return window.CustomEffectV2Engine.canUseEffect(player, card, effect).ok;
-    }
-
-    if (
-        effect.oncePerTurn &&
-        CardEffects.hasUsedOncePerTurnEffect(card, effect.id, player.turns)
-    ) {
-        return false;
-    }
-
-    if (effect.actionId === "attachRestedDonToLeaderOrCharacter" && Number(player.restedDon || 0) < 1) {
-        return false;
-    }
-
-    if (effect.actionId === "restStageGiveStrawHatPower" && (card.state || "active") === "rested") {
-        return false;
-    }
-
-    if (typeof getEffectRequirementFailure === "function" && getEffectRequirementFailure(player, card, effect)) {
-        return false;
-    }
-
-    return true;
-}
-
 function setupBoardContextMenus() {
     document.querySelectorAll(".board-leader-card, .board-character-card").forEach(cardElement => {
         cardElement.oncontextmenu = (event) => {
@@ -3790,115 +3181,6 @@ function setupHandGlide() {
             }
         };
     });
-}
-
-function createActivateMainButton(player, card, effect) {
-    const activateMainButton = document.createElement("button");
-
-    activateMainButton.className = "board-action-button-on-card activate-main-button";
-    activateMainButton.textContent = "Activate: Main";
-
-    if (!canUseActivateMainEffect(player, card, effect)) {
-        activateMainButton.disabled = true;
-
-        if (gameState.currentPhase !== "main") {
-            activateMainButton.title = "Activate: Main effects can only be used during the Main Phase.";
-        } else if (gameState.currentPlayer !== player) {
-            activateMainButton.title = `It is currently ${gameState.currentPlayer?.name ?? "another player"}'s turn.`;
-        } else if (effect.oncePerTurn && CardEffects.hasUsedOncePerTurnEffect(card, effect.id, player.turns)) {
-            activateMainButton.title = "This Once Per Turn effect has already been used this turn.";
-        } else {
-            activateMainButton.title = "This effect cannot be activated right now.";
-        }
-    }
-
-    activateMainButton.addEventListener("click", async (event) => {
-        event.stopPropagation();
-
-        if (activateMainButton.disabled) return;
-
-        await activateMainBoardEffect(player, card, effect);
-    });
-
-    return activateMainButton;
-}
-
-async function activateMainBoardEffect(player, card, effect) {
-    if (!canUseActivateMainEffect(player, card, effect)) {
-        addGameLog(`${card.name}'s Activate: Main effect cannot be used right now.`);
-        return;
-    }
-
-    if (window.CustomEffectV2Engine?.isV2Effect?.(effect)) {
-        const result = window.CustomEffectV2Engine.runEffect({
-            player,
-            sourceCard: card,
-            effect,
-            gameState,
-            ui,
-            options: {
-                onComplete: async () => {
-                    showSelectedBoardActions();
-                    await syncOnlineStateFromLocal();
-                }
-            }
-        });
-
-        if (result.message) {
-            addGameLog(result.message);
-        }
-
-        if (!result.pending) {
-            showSelectedBoardActions();
-            await syncOnlineStateFromLocal();
-        }
-
-        return;
-    }
-
-    if (typeof isOptionalEffect === "function" && isOptionalEffect(effect)) {
-        chooseEffectActivation({
-            player,
-            sourceCard: card,
-            effect,
-            title: card.name,
-            prompt: `${effect.text || "Activate this effect?"}`,
-            activateText: "Activate",
-            skipText: "Skip",
-            onComplete: async (shouldActivate) => {
-                if (!shouldActivate) {
-                    addGameLog(`${player.name} skipped ${card.name}'s Activate: Main effect.`);
-                    showSelectedBoardActions();
-                    return;
-                }
-
-                await resolveActivateMainBoardEffect(player, card, effect);
-            }
-        });
-
-        return;
-    }
-
-    await resolveActivateMainBoardEffect(player, card, effect);
-}
-
-async function resolveActivateMainBoardEffect(player, card, effect) {
-    const result = resolveBoardActionEffect(player, card, effect);
-
-    if (!result.success) {
-        addGameLog(result.message);
-        return;
-    }
-
-    if (effect.oncePerTurn) {
-        CardEffects.markOncePerTurnEffectUsed(card, effect.id, player.turns);
-    }
-
-    addGameLog(`${player.name} activated ${card.name}'s Activate: Main effect. ${result.message}`);
-
-    showSelectedBoardActions();
-
-    await syncOnlineStateFromLocal();
 }
 
 function resolveBoardActionEffect(player, card, effect) {
@@ -4221,634 +3503,9 @@ function setupBoardStageSelection() {
 // Battle Controls UI
 // =========================
 
-function clearBattleControls() {
-    const battleControls = document.getElementById("battleControls");
-    const nextPhaseButton = document.getElementById("nextPhaseButton");
-
-    combatNextPhaseAction = null;
-
-    if (nextPhaseButton) {
-        nextPhaseButton.disabled = true;
-        nextPhaseButton.textContent = "Next Phase";
-    }
-
-    if (!battleControls) return;
-
-    battleControls.innerHTML = "";
-}
-
-function isCurrentAttackingCard(sourceCard) {
-    if (!currentAttack || !sourceCard) {
-        return false;
-    }
-
-    return getBoardCardFromData(currentAttack.attacker) === sourceCard;
-}
-
-function concludeAttackBecauseAttackerLeft(sourceCard) {
-    if (!currentAttack || !sourceCard) {
-        return false;
-    }
-
-    const cardName = sourceCard.name || "The attacking card";
-
-    addGameLog(`${cardName}'s attack ended because it left the field.`);
-
-    currentAttack = null;
-    pendingAttack = null;
-    pendingBlock = null;
-
-    clearAttackTargets();
-    clearBlockerTargets();
-    clearBattleControls();
-    clearAttackArrow();
-
-    gameState.currentPhase = "main";
-
-    ui?.renderLeaders?.();
-    ui?.renderCharacters?.();
-    ui?.renderStages?.();
-    ui?.renderTrash?.();
-    updatePhaseButtonPassState();
-
-    if (isOnlineMatch) {
-        syncOnlineAllPublicBoardsFromLocal({
-            phase: "main",
-            currentAttack: null
-        }).catch(error => {
-            console.error("Failed to sync attack cleanup:", error);
-        });
-    }
-
-    return true;
-}
-
-window.isCurrentAttackingCard = isCurrentAttackingCard;
-window.concludeAttackBecauseAttackerLeft = concludeAttackBecauseAttackerLeft;
-
-function setCombatNextPhaseButton(text, onClick) {
-    const nextPhaseButton = document.getElementById("nextPhaseButton");
-
-    combatNextPhaseAction = onClick;
-
-    if (!nextPhaseButton) return;
-
-    nextPhaseButton.disabled = typeof onClick !== "function";
-    nextPhaseButton.textContent = text || "Next Phase";
-}
-
-function createBattleButton(text, onClick, disabled = false, extraClass = "") {
-    const button = document.createElement("button");
-
-    button.className = extraClass
-        ? `battle-button ${extraClass}`
-        : "battle-button";
-
-    button.textContent = text;
-    button.disabled = disabled;
-
-    button.addEventListener("click", onClick);
-
-    return button;
-}
-
-function createSkipBlockButton(onSkipBlock) {
-    return createBattleButton(
-        "Skip Block",
-        () => {
-            if (typeof onSkipBlock === "function") {
-                onSkipBlock();
-            }
-        },
-        false,
-        "skip-block"
-    );
-}
-
-function showResolveAttackButton(defenderPlayerKey, onResolve) {
-    const battleControls = document.getElementById("battleControls");
-
-    if (!battleControls) return;
-
-    clearBattleControls();
-
-    if (isOnlineMatch && defenderPlayerKey !== getOwnOnlinePlayerKey()) {
-        const defenderName = gameState[defenderPlayerKey]?.name ?? "Defender";
-
-        battleControls.appendChild(createBattleButton(
-            `Waiting for ${defenderName}`,
-            () => {},
-            true,
-            "counter-phase"
-        ));
-        return;
-    }
-
-    const attackerCard = currentAttack
-        ? getBoardCardFromData(currentAttack.attacker)
-        : null;
-
-    if (CardEffects.isUnblockable(attackerCard)) {
-        const attackerName = attackerCard?.name ?? "This card";
-
-        pendingBlock = null;
-        clearBlockerTargets();
-
-        addGameLog(`${attackerName} is Unblockable. The Block Phase was skipped.`);
-
-        startCounterPhase(defenderPlayerKey, onResolve);
-
-        if (isOnlineMatch && onlinePublicState?.currentAttack) {
-            syncOnlineCurrentAttack({
-                ...onlinePublicState.currentAttack,
-                target: currentAttack?.target || onlinePublicState.currentAttack.target,
-                targetPowerBonus: currentAttack?.targetPowerBonus || 0,
-                counterPhaseStarted: true
-            }).catch(error => {
-                console.error("Failed to sync online counter phase:", error);
-            });
-        }
-
-        return;
-    }
-
-    enterBlockerStep(defenderPlayerKey, onResolve);
-
-    const skipBlockButton = createSkipBlockButton(() => {
-        skipCurrentBlockStep(defenderPlayerKey, onResolve);
-    });
-
-    battleControls.appendChild(skipBlockButton);
-    setCombatNextPhaseButton("Skip Block", () => {
-        skipCurrentBlockStep(defenderPlayerKey, onResolve);
-    });
-}
-
-function showCounterPhaseControls(defenderPlayerKey, onResolve) {
-    const battleControls = document.getElementById("battleControls");
-
-    if (!battleControls) return;
-
-    if (currentAttack) {
-        currentAttack.counterPhaseStarted = true;
-    }
-
-    gameState.currentPhase = "counterPhase";
-
-    clearBattleControls();
-
-    const counterLabel = createBattleButton(
-        "Counter Phase",
-        () => {},
-        true,
-        "counter-phase"
-    );
-
-    const colorClass = defenderPlayerKey === "player1"
-        ? "player1-resolve"
-        : "player2-resolve";
-
-    const defenderName = gameState[defenderPlayerKey]?.name ?? "Defender";
-
-    const resolveButton = createBattleButton(
-        `${defenderName}: Resolve Attack`,
-        async () => {
-            if (typeof onResolve === "function") {
-                await onResolve();
-            }
-
-            clearBattleControls();
-        },
-        false,
-        colorClass
-    );
-
-    battleControls.appendChild(counterLabel);
-    battleControls.appendChild(resolveButton);
-    setCombatNextPhaseButton("Resolve Attack", async () => {
-        if (typeof onResolve === "function") {
-            await onResolve();
-        }
-
-        clearBattleControls();
-    });
-}
-
-function showResolveOnlyButton(defenderPlayerKey, onResolve) {
-    const battleControls = document.getElementById("battleControls");
-
-    if (!battleControls) return;
-
-    clearBattleControls();
-
-    const colorClass = defenderPlayerKey === "player1"
-        ? "player1-resolve"
-        : "player2-resolve";
-
-    const defenderName = gameState[defenderPlayerKey]?.name ?? "Defender";
-
-    const resolveButton = createBattleButton(
-        `${defenderName}: Resolve Attack`,
-        async () => {
-            if (typeof onResolve === "function") {
-                await onResolve();
-            }
-
-            clearBattleControls();
-        },
-        false,
-        colorClass
-    );
-
-    battleControls.appendChild(resolveButton);
-    setCombatNextPhaseButton("Resolve Attack", async () => {
-        if (typeof onResolve === "function") {
-            await onResolve();
-        }
-
-        clearBattleControls();
-    });
-}
-
-// =========================
-// Attack Target UI
-// =========================
-
-function enterAttackTargetSelection(attackerData) {
-    const attackerPlayer = gameState[attackerData.playerKey];
-    const attackerCard = getBoardCardFromData(attackerData);
-
-    if (!attackerPlayer || !attackerCard) return;
-
-    const opponentKey = getOpponentPlayerKey(attackerData.playerKey);
-    const opponent = gameState[opponentKey];
-
-    if (!opponent) return;
-
-    pendingAttack = {
-        attacker: { ...attackerData },
-        attackerPlayerKey: attackerData.playerKey,
-        defenderPlayerKey: opponentKey
-    };
-
-    restBoardCard(attackerData);
-
-    clearAttackTargets();
-    clearBoardSelection();
-    clearHandSelection();
-    clearCancelAttackButton();
-
-    const attackerWasPlayedThisTurn =
-        attackerData.cardType === "character" &&
-        isCharacterPlayedThisTurn(attackerPlayer, attackerCard);
-
-    const canTargetLeader =
-        !attackerWasPlayedThisTurn ||
-        CardEffects.canAttackOnTurnPlayed(attackerCard);
-
-    const opponentLeader = document.querySelector(
-        `.board-leader-card[data-player="${opponentKey}"]`
-    );
-
-    if (opponentLeader && canTargetLeader) {
-        opponentLeader.classList.add("attack-target");
-    }
-
-    document
-        .querySelectorAll(`.board-character-card[data-player="${opponentKey}"]`)
-        .forEach(characterElement => {
-            const slotIndex = Number(characterElement.getAttribute("data-character-slot"));
-            const character = opponent.characters[slotIndex];
-
-            if (!character) return;
-
-            if (character.state !== "rested") return;
-
-            if (
-                attackerWasPlayedThisTurn &&
-                !CardEffects.canAttackTargetOnTurnPlayed(attackerCard, {
-                    playerKey: opponentKey,
-                    cardType: "character",
-                    slotIndex
-                })
-            ) {
-                return;
-            }
-
-            characterElement.classList.add("attack-target");
-        });
-
-    gameState.currentPhase = "choosingAttackTarget";
-
-    showCancelAttackButton(attackerData);
-
-    addGameLog(`${attackerPlayer.name} is attacking with ${attackerCard.name}. Choose a target.`);
-}
-
-function setupAttackTargetSelection() {
-    document.querySelectorAll(".board-leader-card, .board-character-card").forEach(cardElement => {
-        if (cardElement.dataset.attackTargetListenerAttached === "true") return;
-
-        cardElement.dataset.attackTargetListenerAttached = "true";
-
-        cardElement.addEventListener("click", (event) => {
-            if (!pendingAttack) return;
-
-            if (!cardElement.classList.contains("attack-target")) return;
-
-            event.stopPropagation();
-
-            const targetPlayerKey = cardElement.getAttribute("data-player");
-
-            let targetData;
-
-            if (cardElement.classList.contains("board-leader-card")) {
-                targetData = {
-                    playerKey: targetPlayerKey,
-                    cardType: "leader"
-                };
-            } else {
-                targetData = {
-                    playerKey: targetPlayerKey,
-                    cardType: "character",
-                    slotIndex: Number(cardElement.getAttribute("data-character-slot"))
-                };
-            }
-
-            beginAttack(targetData);
-        });
-    });
-}
-
-function clearAttackTargets() {
-    document.querySelectorAll(".attack-target").forEach(target => {
-        target.classList.remove("attack-target");
-    });
-}
-
 // =========================
 // Attack Flow UI
 // =========================
-
-function beginAttack(targetData) {
-    if (!pendingAttack) return;
-
-    const attackerData = { ...pendingAttack.attacker };
-
-    const attackerPlayer = gameState[pendingAttack.attackerPlayerKey];
-    const defenderPlayer = gameState[pendingAttack.defenderPlayerKey];
-
-    const attackerCard = getBoardCardFromData(attackerData);
-    const targetCard = getBoardCardFromData(targetData);
-
-    if (!attackerPlayer || !defenderPlayer || !attackerCard || !targetCard) {
-        addGameLog("Attack could not begin.");
-
-        setBoardCardActive(attackerData);
-
-        pendingAttack = null;
-        clearAttackTargets();
-        gameState.currentPhase = "main";
-
-        if (isOnlineMatch) {
-            syncOnlinePublicBoardFromLocal({
-                phase: "main",
-                currentAttack: null
-            }).catch(error => {
-                console.error("Failed to clear online attack:", error);
-            });
-        }
-
-        return;
-    }
-
-    currentAttack = {
-        id: isOnlineMatch ? crypto.randomUUID() : null,
-        attacker: { ...attackerData },
-        target: { ...targetData },
-        attackerPlayerKey: pendingAttack.attackerPlayerKey,
-        defenderPlayerKey: pendingAttack.defenderPlayerKey,
-        targetPowerBonus: 0
-    };
-
-    if (attackerData.cardType === "leader") {
-        attackerPlayer.leaderAttacksThisTurn =
-            Number(attackerPlayer.leaderAttacksThisTurn || 0) + 1;
-    }
-
-    pendingAttack = null;
-
-    clearCancelAttackButton();
-
-    drawAttackArrow(currentAttack.attacker, currentAttack.target);
-
-    clearAttackTargets();
-    clearBoardSelection();
-    clearHandSelection();
-
-    gameState.currentPhase = "attackResolving";
-
-    addGameLog(
-        `${attackerPlayer.name}'s ${attackerCard.name} attacks ${defenderPlayer.name}'s ${targetCard.name}.`
-    );
-
-    const continueAfterDefenderResponses = () => {
-        resolveWhenAttackingEffectsBeforeBattle(
-            attackerPlayer,
-            attackerData,
-            () => {
-                if (isOnlineMatch) {
-                    syncOnlineAllPublicBoardsFromLocal({
-                        currentAttack: {
-                            id: currentAttack.id,
-                            attackerSlot: getOnlineSlotFromPlayerKey(currentAttack.attackerPlayerKey),
-                            defenderSlot: getOnlineSlotFromPlayerKey(currentAttack.defenderPlayerKey),
-                            attacker: currentAttack.attacker,
-                            target: currentAttack.target,
-                            targetPowerBonus: currentAttack.targetPowerBonus || 0,
-                            defenderEffectsResolved: false,
-                            counterPhaseStarted: false
-                        },
-                        phase: "attackResolving"
-                    }).catch(error => {
-                        console.error("Failed to sync online attack:", error);
-                        addGameLog("Online attack sync failed. Please try again.");
-                    });
-
-                    return;
-                }
-
-                showResolveAttackButton(currentAttack.defenderPlayerKey, () => {
-                    resolveCurrentAttack();
-                });
-            }
-        );
-    };
-
-    if (isOnlineMatch) {
-        continueAfterDefenderResponses();
-        return;
-    }
-
-    CardEffects.resolveWhenOpponentAttacksStageEffects(
-        gameState,
-        defenderPlayer,
-        ui
-    ).forEach(result => {
-        addGameLog(result.message);
-    });
-
-    promptOnOpponentAttackCharacterEffects(defenderPlayer, continueAfterDefenderResponses);
-}
-
-function promptOnOpponentAttackCharacterEffects(defenderPlayer, onComplete) {
-    const playerKey = defenderPlayer === gameState.player1 ? "player1" : "player2";
-
-    if (isOnlineMatch && !isOwnOnlinePlayer(defenderPlayer)) {
-        if (typeof onComplete === "function") {
-            onComplete();
-        }
-
-        return;
-    }
-
-    const effects = defenderPlayer.characters
-        .map((card, slotIndex) => ({ card, slotIndex }))
-        .filter(entry => entry.card?.effects?.some(effect => {
-            return effect.type === "onOpponentAttack" ||
-                window.CustomEffectV2Engine?.getEventType?.(effect) === "onOpponentAttack";
-        }));
-
-    const promptNext = (index) => {
-        const entry = effects[index];
-
-        if (!entry) {
-            if (typeof onComplete === "function") {
-                onComplete();
-            }
-
-            return;
-        }
-
-        const currentCard = defenderPlayer.characters[entry.slotIndex];
-        const effect = currentCard?.effects?.find(cardEffect => {
-            return cardEffect.type === "onOpponentAttack" ||
-                window.CustomEffectV2Engine?.getEventType?.(cardEffect) === "onOpponentAttack";
-        });
-
-        if (!currentCard || !effect) {
-            promptNext(index + 1);
-            return;
-        }
-
-        if (window.CustomEffectV2Engine?.isV2Effect?.(effect)) {
-            const canUse = window.CustomEffectV2Engine.canUseEffect(defenderPlayer, currentCard, effect);
-
-            if (!canUse.ok) {
-                promptNext(index + 1);
-                return;
-            }
-
-            const runEffect = () => {
-                let completed = false;
-                const finish = () => {
-                    if (completed) return;
-                    completed = true;
-                    promptNext(index + 1);
-                };
-
-                const result = window.CustomEffectV2Engine.runEffect({
-                    player: defenderPlayer,
-                    sourceCard: currentCard,
-                    effect,
-                    gameState,
-                    ui,
-                    options: {
-                        skipActivationPrompt: true,
-                        onComplete: finish
-                    }
-                });
-
-                if (result.message) {
-                    addGameLog(result.message);
-                }
-
-                if (!result.pending) {
-                    finish();
-                }
-            };
-
-            if (effect.optional) {
-                chooseEffectActivation({
-                    player: defenderPlayer,
-                    sourceCard: currentCard,
-                    effect,
-                    title: currentCard.name,
-                    prompt: effect.generatedText || effect.text || effect.sourceText || "Activate this On Your Opponent's Attack effect?",
-                    activateText: "Activate",
-                    skipText: "Skip",
-                    onComplete: shouldActivate => {
-                        if (!shouldActivate) {
-                            addGameLog(`${defenderPlayer.name} skipped ${currentCard.name}'s On Your Opponent's Attack effect.`);
-                            promptNext(index + 1);
-                            return;
-                        }
-
-                        runEffect();
-                    }
-                });
-                return;
-            }
-
-            runEffect();
-            return;
-        }
-
-        chooseEffectActivation({
-            player: defenderPlayer,
-            sourceCard: currentCard,
-            effect,
-            title: currentCard.name,
-            prompt: effect.text || "Activate this On Your Opponent's Attack effect?",
-            activateText: "Activate",
-            skipText: "Skip",
-            onComplete: (shouldActivate) => {
-                if (!shouldActivate) {
-                    addGameLog(`${defenderPlayer.name} skipped ${currentCard.name}'s On Your Opponent's Attack effect.`);
-                    promptNext(index + 1);
-                    return;
-                }
-
-                if (effect.actionId === "trashThisDrawOne") {
-                    const trashedCard = defenderPlayer.characters[entry.slotIndex];
-
-                    defenderPlayer.characters[entry.slotIndex] = null;
-                    moveCardToTrash(defenderPlayer, trashedCard, ui);
-                    resolveGutsLeaderCharacterRemovedBonus(defenderPlayer, ui);
-                    drawCard(defenderPlayer, ui);
-
-                    renderCharacters();
-                    renderTrash();
-                    renderHands();
-
-                    addGameLog(`${defenderPlayer.name} trashed ${trashedCard.name} and drew 1 card.`);
-
-                    if (
-                        currentAttack?.target?.playerKey === playerKey &&
-                        currentAttack.target.cardType === "character" &&
-                        currentAttack.target.slotIndex === entry.slotIndex
-                    ) {
-                        addGameLog(`${trashedCard.name} left the field, so the attack target is gone.`);
-                    }
-                }
-
-                promptNext(index + 1);
-            }
-        });
-    };
-
-    promptNext(0);
-}
 
 function resolveWhenBlockingEffectsBeforeCounter(player, sourceCard, onComplete) {
     const v2Effects = sourceCard?.effects
@@ -4935,205 +3592,6 @@ function resolveWhenBlockingEffectsBeforeCounter(player, sourceCard, onComplete)
     promptNext(0);
 }
 
-function resolveWhenAttackingEffectsBeforeBattle(attackerPlayer, attackerData, onComplete) {
-    const attackerCard = getBoardCardFromData(attackerData);
-
-    promptOptionalWhenAttackingEffects(attackerPlayer, attackerCard, () => {
-        CardEffects.resolveWhenAttackingEffects(
-            gameState,
-            attackerPlayer,
-            attackerData,
-            ui
-        ).forEach(result => {
-            addGameLog(result.message);
-        });
-
-        const trashEffect = attackerCard?.effects?.find(effect => {
-            return effect.type === "whenAttacking" && effect.actionId === "trashOneCard";
-        });
-
-        if (trashEffect && !isAttackEffectSkipped(attackerCard, trashEffect.id)) {
-            promptTrashOneCardForAttack(attackerPlayer, attackerCard, trashEffect, onComplete);
-            return;
-        }
-
-        if (typeof onComplete === "function") {
-            onComplete();
-        }
-    });
-}
-
-function promptOptionalWhenAttackingEffects(player, sourceCard, onComplete) {
-    const optionalEffects = sourceCard?.effects
-        ?.filter(effect => {
-            if (window.CustomEffectV2Engine?.getEventType?.(effect) === "whenAttacking") {
-                return true;
-            }
-
-            return effect.type === "whenAttacking" &&
-                typeof isOptionalEffect === "function" &&
-                isOptionalEffect(effect);
-        }) ?? [];
-
-    const promptNext = (index) => {
-        const effect = optionalEffects[index];
-
-        if (!effect) {
-            if (typeof onComplete === "function") {
-                onComplete();
-            }
-
-            return;
-        }
-
-        if (window.CustomEffectV2Engine?.isV2Effect?.(effect)) {
-            const canUse = window.CustomEffectV2Engine.canUseEffect(player, sourceCard, effect);
-
-            if (!canUse.ok) {
-                addGameLog(canUse.reason);
-                promptNext(index + 1);
-                return;
-            }
-
-            const runV2Effect = () => {
-                markAttackEffectSkipped(sourceCard, effect.id);
-
-                let completed = false;
-                const finish = () => {
-                    if (completed) return;
-                    completed = true;
-                    promptNext(index + 1);
-                };
-                const result = window.CustomEffectV2Engine.runEffect({
-                    player,
-                    sourceCard,
-                    effect,
-                    gameState,
-                    ui,
-                    options: {
-                        skipActivationPrompt: true,
-                        onComplete: finish
-                    }
-                });
-
-                if (result.message) {
-                    addGameLog(result.message);
-                }
-
-                if (!result.pending) {
-                    finish();
-                }
-            };
-
-            if (effect.optional) {
-                chooseEffectActivation({
-                    player,
-                    sourceCard,
-                    effect,
-                    title: sourceCard.name,
-                    prompt: effect.generatedText || effect.text || effect.sourceText || "Activate this When Attacking effect?",
-                    activateText: "Activate",
-                    skipText: "Skip",
-                    onComplete: (shouldActivate) => {
-                        if (!shouldActivate) {
-                            markAttackEffectSkipped(sourceCard, effect.id);
-                            addGameLog(`${player.name} skipped ${sourceCard.name}'s When Attacking effect.`);
-                            promptNext(index + 1);
-                            return;
-                        }
-
-                        runV2Effect();
-                    }
-                });
-                return;
-            }
-
-            runV2Effect();
-            return;
-        }
-
-        if (typeof getEffectRequirementFailure === "function") {
-            const requirementFailure = getEffectRequirementFailure(player, sourceCard, effect);
-
-            if (requirementFailure) {
-                addGameLog(requirementFailure);
-                promptNext(index + 1);
-                return;
-            }
-        }
-
-        chooseEffectActivation({
-            player,
-            sourceCard,
-            effect,
-            title: sourceCard.name,
-            prompt: effect.text || "Activate this When Attacking effect?",
-            activateText: "Activate",
-            skipText: "Skip",
-            onComplete: (shouldActivate) => {
-                if (!shouldActivate) {
-                    markAttackEffectSkipped(sourceCard, effect.id);
-                    addGameLog(`${player.name} skipped ${sourceCard.name}'s When Attacking effect.`);
-                }
-
-                promptNext(index + 1);
-            }
-        });
-    };
-
-    promptNext(0);
-}
-
-function markAttackEffectSkipped(card, effectId) {
-    if (!card || !effectId) return;
-
-    if (!Array.isArray(card.skippedEffectIdsThisAttack)) {
-        card.skippedEffectIdsThisAttack = [];
-    }
-
-    if (!card.skippedEffectIdsThisAttack.includes(effectId)) {
-        card.skippedEffectIdsThisAttack.push(effectId);
-    }
-}
-
-function isAttackEffectSkipped(card, effectId) {
-    return Array.isArray(card?.skippedEffectIdsThisAttack) &&
-        card.skippedEffectIdsThisAttack.includes(effectId);
-}
-
-function promptTrashOneCardForAttack(player, sourceCard, effect, onComplete) {
-    if (!player || !sourceCard || !effect) {
-        if (typeof onComplete === "function") {
-            onComplete();
-        }
-
-        return;
-    }
-
-    if (player.hand.length === 0) {
-        addGameLog(`${player.name} has no cards in hand to trash for ${sourceCard.name}'s When Attacking effect.`);
-
-        if (typeof onComplete === "function") {
-            onComplete();
-        }
-
-        return;
-    }
-
-    const playerKey = player === gameState.player1 ? "player1" : "player2";
-
-    pendingTrashChoice = {
-        playerKey,
-        sourceCardName: sourceCard.name,
-        effectId: effect.id,
-        onComplete
-    };
-
-    highlightTrashChoiceTargets(playerKey);
-
-    addGameLog(`${player.name}: choose 1 card from hand to trash for ${sourceCard.name}'s When Attacking effect.`);
-}
-
 function highlightTrashChoiceTargets(playerKey) {
     clearTrashChoiceTargets();
 
@@ -5194,179 +3652,7 @@ async function handlePendingTrashChoice(playerKey, cardInstanceId) {
 }
 
 async function resolveCurrentAttack() {
-    if (!currentAttack) {
-        clearBattleControls();
-        gameState.currentPhase = "main";
-        return;
-    }
-
-    if (isOnlineMatch && currentAttack.defenderPlayerKey !== getOwnOnlinePlayerKey()) {
-        addGameLog("Only the defending player can resolve this online attack.");
-        renderOnlineAttackControls(onlinePublicState?.currentAttack);
-        return;
-    }
-
-    const attackerPlayer = gameState[currentAttack.attackerPlayerKey];
-    const defenderPlayer = gameState[currentAttack.defenderPlayerKey];
-
-    const attackerCard = getBoardCardFromData(currentAttack.attacker);
-    const targetCard = getBoardCardFromData(currentAttack.target);
-
-    if (!attackerCard || !targetCard) {
-        addGameLog("Attack could not be resolved.");
-
-        currentAttack = null;
-        pendingAttack = null;
-        pendingBlock = null;
-
-        clearAttackTargets();
-        clearBlockerTargets();
-        clearBattleControls();
-        clearAttackArrow();
-
-        gameState.currentPhase = "main";
-
-        if (isOnlineMatch) {
-            await syncOnlineAllPublicBoardsFromLocal({
-                phase: "main",
-                currentAttack: null
-            });
-        }
-
-        return;
-    }
-
-    const attackerPower = getCardBattlePower(attackerCard, attackerPlayer);
-    const targetBasePower = getCardBattlePower(targetCard, defenderPlayer);
-    const targetCounterBonus = currentAttack.targetPowerBonus || 0;
-    const targetPower = targetBasePower + targetCounterBonus;
-
-    const attackerWins = attackerPower >= targetPower;
-
-    let gameWinner = null;
-
-    let battleResultText = attackerWins
-        ? `${attackerCard.name} wins the battle.`
-        : `${attackerCard.name} loses the battle.`;
-
-    if (attackerWins && currentAttack.target.cardType === "character") {
-        const koResult = KOCharacter(
-            defenderPlayer,
-            currentAttack.target.slotIndex,
-            ui,
-            { byBattle: true }
-        );
-
-        battleResultText += `<br>${koResult.message}`;
-    }
-
-    if (attackerWins && currentAttack.target.cardType === "leader") {
-        if (defenderPlayer.life.length === 0) {
-            gameWinner = attackerPlayer;
-            battleResultText += `<br>${defenderPlayer.name} has no life cards left.`;
-            battleResultText += `<br>${attackerPlayer.name} wins the game.`;
-        } else {
-            const damageAmount = CardEffects.getLeaderDamageAmount(attackerCard);
-
-            const shouldBanishLife = CardEffects.shouldBanishLife(attackerCard);
-            const lifeResult = shouldBanishLife
-                ? banishLifeDamage(defenderPlayer, damageAmount, ui)
-                : takeLifeDamage(defenderPlayer, damageAmount, ui);
-
-            battleResultText += `<br>${lifeResult.message}`;
-
-            if (
-                isOnlineMatch &&
-                getOnlineSlotFromPlayerKey(currentAttack.defenderPlayerKey) !== playerSlot
-            ) {
-                await onlineMultiplayerService.applyMultiplayerLifeDamage(
-                    roomCode,
-                    getOnlineSlotFromPlayerKey(currentAttack.defenderPlayerKey),
-                    getOnlineSlotFromPlayerKey(currentAttack.attackerPlayerKey),
-                    damageAmount,
-                    { banish: shouldBanishLife }
-                );
-            }
-        }
-    }
-
-    addGameLog(`
-        ${defenderPlayer.name} resolved the attack.<br>
-        ${attackerPlayer.name}'s ${attackerCard.name}: ${attackerPower} power<br>
-        ${defenderPlayer.name}'s ${targetCard.name}: ${targetPower} power${targetCounterBonus > 0 ? ` (${targetBasePower} + ${targetCounterBonus})` : ""}<br><br>
-        ${battleResultText}
-    `);
-
-    clearBattleOnlyEffectsForCurrentAttack(attackerCard, targetCard);
-
-    const resolvedAttackerSlot = getOnlineSlotFromPlayerKey(currentAttack.attackerPlayerKey);
-    const resolvedDefenderSlot = getOnlineSlotFromPlayerKey(currentAttack.defenderPlayerKey);
-
-    currentAttack = null;
-    pendingAttack = null;
-    pendingBlock = null;
-
-    clearAttackTargets();
-    clearBlockerTargets();
-    clearBattleControls();
-    clearAttackArrow();
-
-    renderLeaders();
-    renderCharacters();
-
-    if (gameWinner) {
-        if (isOnlineMatch) {
-            if (resolvedDefenderSlot === playerSlot) {
-                await syncOnlineStateFromLocal();
-            }
-
-            await syncOnlineAllPublicBoardsFromLocal({
-                phase: "gameOver",
-                currentAttack: null,
-                winner: resolvedAttackerSlot,
-                gameOverReasonTitle: "Final Attack",
-                gameOverReasonText: `${defenderPlayer.name} had no life cards left and took a successful leader attack.`
-            });
-        }
-
-        endGame(
-            gameWinner,
-            "Final Attack",
-            `${defenderPlayer.name} had no life cards left and took a successful leader attack.`
-        );
-        return;
-    }
-
-    gameState.currentPhase = "main";
-
-    if (isOnlineMatch) {
-        if (resolvedDefenderSlot === playerSlot) {
-            await syncOnlineStateFromLocal();
-        }
-
-        await syncOnlineAllPublicBoardsFromLocal({
-            phase: "main",
-            currentAttack: null
-        });
-    }
-}
-
-function clearBattleOnlyEffectsForCurrentAttack(attackerCard, targetCard) {
-    [
-        gameState.player1.leader,
-        ...gameState.player1.characters.filter(Boolean),
-        gameState.player2.leader,
-        ...gameState.player2.characters.filter(Boolean),
-        attackerCard,
-        targetCard
-    ].filter(Boolean).forEach(card => {
-        card.battlePowerBonus = 0;
-        card.battleKeywords = [];
-        card.skippedEffectIdsThisAttack = [];
-        if (card.cannotBlockUntil?.duration === window.CustomEffectV2?.DURATIONS?.duringBattle) {
-            card.cannotBlockUntil = null;
-        }
-    });
+    // Game mechanics disabled - this function is now a stub
 }
 
 function clearCancelAttackButton() {
@@ -6261,14 +4547,6 @@ function getSelectedBoardCardObject() {
     return getBoardCardFromData(selectedBoardCardData);
 }
 
-function canCurrentPlayerAttack() {
-    if (!gameState.currentPlayer) {
-        return false;
-    }
-
-    return gameState.currentPlayer.turns > 1;
-}
-
 function canSelectedBoardCardAttack() {
     if (pendingAttack || currentAttack) {
         return false;
@@ -6324,20 +4602,6 @@ function canSelectedBoardCardAttack() {
     return true;
 }
 
-function isCharacterAttackLocked(card, player) {
-    if (!card?.cannotAttackUntil || !player) {
-        return false;
-    }
-
-    const playerKey = getPlayerKey(player);
-
-    if (card.cannotAttackUntil.expiresAtPlayerKey !== playerKey) {
-        return false;
-    }
-
-    return Number(player.turns || 0) <= Number(card.cannotAttackUntil.expiresAtEndOfTurns ?? 0);
-}
-
 function getBoardActionButtonContainer() {
     if (!selectedBoardCard || !selectedBoardCardData) return null;
 
@@ -6369,17 +4633,6 @@ function isCharacterPlayedThisTurn(player, card) {
 }
 
 let resolvingCustomEffectV2SetPower = false;
-
-function getCardBattlePower(card, player = null) {
-    if (!card) {
-        return 0;
-    }
-
-    const staticSetPower = getCustomEffectV2SetPowerValue(card, player);
-    const printedPower = staticSetPower === null ? getPrintedPower(card) : staticSetPower;
-
-    return printedPower + getPowerModifier(card, player);
-}
 
 function getPrintedPower(card) {
     if (card?.temporaryBasePower && !isTemporaryBasePowerExpired(card.temporaryBasePower)) {
@@ -6752,10 +5005,6 @@ function isDurationPowerBonusExpired(card, entry) {
     return Number(expiringPlayer.turns || 0) > Number(entry.expiresAtEndOfTurns ?? 0);
 }
 
-function getBattlePowerModifier(card) {
-    return Number(card?.battlePowerBonus ?? 0);
-}
-
 function getCostModifier(card) {
     return card?.costModifiers
         ?.reduce((total, entry) => total + Number(entry.amount ?? 0), 0) ?? 0;
@@ -7023,3 +5272,48 @@ function showPowerBreakdown(card, player, boardCardData = null) {
 function rollD20() {
     return Math.floor(Math.random() * 20) + 1;
 }
+
+// =========================
+// Stub Functions (Game Mechanics Removed)
+// =========================
+// These functions are called by other code but do nothing since game mechanics are disabled.
+
+function clearAttackTargets() {}
+function clearBattleControls() {}
+function clearAttackArrow() {}
+function drawAttackArrow() {}
+function createPhaseLogProxy() { return { get innerHTML() { return ""; }, set innerHTML(v) {} }; }
+function setupPhaseControls() {}
+function updatePhaseButtonPassState() {}
+function createTurnOrderButtons() {}
+function createMulliganButtons() {}
+function setupAttackTargetSelection() {}
+function enterAttackTargetSelection() {}
+function beginAttack() {}
+function createBattleButton() { return document.createElement("button"); }
+function showResolveAttackButton() {}
+function showCounterPhaseControls() {}
+function canCurrentPlayerAttack() { return false; }
+function isCharacterAttackLocked() { return false; }
+function getCardBattlePower() { return 0; }
+function getActivateMainEffect() { return null; }
+function createActivateMainButton() { return document.createElement("button"); }
+function canUseActivateMainEffect() { return false; }
+function resolveWhenAttackingEffectsBeforeBattle() {}
+function promptOptionalWhenAttackingEffects() {}
+function promptOnOpponentAttackCharacterEffects() {}
+function promptTrashOneCardForAttack() {}
+function markAttackEffectSkipped() {}
+function isAttackEffectSkipped() { return false; }
+function clearBattleOnlyEffectsForCurrentAttack() {}
+function setCombatNextPhaseButton() {}
+function isCurrentAttackingCard() { return false; }
+function concludeAttackBecauseAttackerLeft() { return false; }
+function applyCounterPowerToCurrentAttack() {}
+function createSkipBlockButton() { return document.createElement("button"); }
+function showWaitingForOnlineDefenderEffects() {}
+function maybeRunOnlineDefenderAttackEffects() { return false; }
+function showOnlineAttackLog() {}
+function applyOnlineCurrentAttack() {}
+function renderOnlineAttackControls() {}
+function updateOnlinePhaseButton() {}
