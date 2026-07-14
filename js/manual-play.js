@@ -163,8 +163,11 @@ const manualPlay = {
             if (zone) {
                 e.preventDefault();
                 e.dataTransfer.dropEffect = "move";
-                zone.style.background = "rgba(74, 144, 226, 0.5)";
-                zone.style.borderRadius = "4px";
+                // OBVIOUS blue highlight
+                zone.style.background = "#4a90e2";
+                zone.style.border = "3px solid #2563eb";
+                zone.style.boxShadow = "0 0 20px rgba(74, 144, 226, 0.8) inset";
+                zone.style.borderRadius = "8px";
             }
         }, false);
 
@@ -173,6 +176,8 @@ const manualPlay = {
             if (zone && e.target === zone) {
                 console.log("DRAGLEAVE zone:", zone.className);
                 zone.style.background = "";
+                zone.style.border = "";
+                zone.style.boxShadow = "";
             }
         }, false);
 
@@ -196,6 +201,8 @@ const manualPlay = {
             e.preventDefault();
             e.stopPropagation();
             zone.style.background = "";
+            zone.style.border = "";
+            zone.style.boxShadow = "";
             
             const cardInstanceId = e.dataTransfer.getData("cardInstanceId");
             const playerKey = e.dataTransfer.getData("playerKey");
@@ -357,7 +364,11 @@ const manualPlay = {
                 console.log("DRAGOVER hand");
                 e.preventDefault();
                 e.dataTransfer.dropEffect = "move";
-                handContainer.style.background = "rgba(74, 144, 226, 0.3)";
+                // OBVIOUS blue highlight for hand
+                handContainer.style.background = "#4a90e2";
+                handContainer.style.border = "3px solid #2563eb";
+                handContainer.style.boxShadow = "0 0 20px rgba(74, 144, 226, 0.8) inset";
+                handContainer.style.borderRadius = "8px";
             }
         }, false);
         
@@ -366,6 +377,8 @@ const manualPlay = {
             if (handContainer && e.target === handContainer) {
                 console.log("DRAGLEAVE hand");
                 handContainer.style.background = "";
+                handContainer.style.border = "";
+                handContainer.style.boxShadow = "";
             }
         }, false);
         
@@ -388,6 +401,8 @@ const manualPlay = {
             e.preventDefault();
             e.stopPropagation();
             handContainer.style.background = "";
+            handContainer.style.border = "";
+            handContainer.style.boxShadow = "";
             
             const cardInstanceId = e.dataTransfer.getData("cardInstanceId");
             const playerKey = e.dataTransfer.getData("playerKey");
