@@ -1803,6 +1803,22 @@ function renderFloatingDon() {
             if (don) {
                 el.style.left = don.x + "px";
                 el.style.top = don.y + "px";
+                
+                // Ensure context menu handler is attached
+                if (!el.dataset.hasContextMenu) {
+                    el.oncontextmenu = (event) => {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        
+                        const currentPlayer = gameState[playerKey];
+                        currentPlayer.don++;
+                        gameState[playerKey].floatingDon = gameState[playerKey].floatingDon.filter(d => d.instanceId !== don.instanceId);
+                        window.updateDonDisplay?.();
+                        el.remove();
+                        window.addGameLog?.(`DON!! returned to deck`);
+                    };
+                    el.dataset.hasContextMenu = "true";
+                }
             } else {
                 el.remove();
             }
@@ -2119,12 +2135,14 @@ function renderDonDeck(player, areaId) {
     
     // Click to add DON from deck to field
     const handleClick = () => {
-        if (player.donDeck > 0) {
+        if (player.donDeck > 0 && player.don < 10) {
             player.donDeck--;
             player.don++;
             window.updateDonDisplay?.();
             window.renderDonDecks?.();
             window.addGameLog?.(`Added DON to field`);
+        } else if (player.don >= 10) {
+            window.addGameLog?.(`Cannot add DON - maximum 10 on field`);
         }
     };
     
@@ -3183,6 +3201,31 @@ function showTrashViewer(player) {
             addGameLog(`Card moved to top of ${player.name}'s deck`);
         };
         cardButtons.appendChild(topBtn);
+
+        // Send to Bottom Deck button
+        const bottomBtn = document.createElement("button");
+        bottomBtn.textContent = "↓ Bottom Deck";
+        bottomBtn.style.padding = "6px 10px";
+        bottomBtn.style.fontSize = "11px";
+        bottomBtn.style.backgroundColor = "#9C27B0";
+        bottomBtn.style.color = "white";
+        bottomBtn.style.border = "none";
+        bottomBtn.style.borderRadius = "2px";
+        bottomBtn.style.cursor = "pointer";
+        bottomBtn.style.flex = "1";
+        bottomBtn.onmouseover = () => bottomBtn.style.backgroundColor = "#7B1FA2";
+        bottomBtn.onmouseout = () => bottomBtn.style.backgroundColor = "#9C27B0";
+        bottomBtn.onclick = () => {
+            const currentIndex = player.trash.indexOf(card);
+            if (currentIndex === -1) return;
+            player.deck.unshift(card);
+            player.trash.splice(currentIndex, 1);
+            window.renderDecks?.();
+            window.renderTrash?.();
+            removeTrashViewer();
+            addGameLog(`Card moved to bottom of ${player.name}'s deck`);
+        };
+        cardButtons.appendChild(bottomBtn);
 
         cardFrame.appendChild(img);
         cardFrame.appendChild(cardButtons);
