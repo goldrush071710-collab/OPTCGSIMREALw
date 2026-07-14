@@ -794,6 +794,12 @@ body {
     padding: 8px;
 }
 
+.don-area > div,
+.don-area .deck-count-badge,
+.don-area .don-count {
+    display: none !important;
+}
+
 .don-card-img {
     width: 110px;
     height: 154px;
