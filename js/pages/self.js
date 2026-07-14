@@ -2197,6 +2197,38 @@ function showDeckViewer(player) {
     };
     toolbar.appendChild(revealAllBtn);
 
+    const hideAllBtn = document.createElement("button");
+    hideAllBtn.textContent = "Hide All";
+    hideAllBtn.style.padding = "6px 12px";
+    hideAllBtn.style.backgroundColor = "#2196F3";
+    hideAllBtn.style.color = "white";
+    hideAllBtn.style.border = "none";
+    hideAllBtn.style.borderRadius = "4px";
+    hideAllBtn.style.cursor = "pointer";
+    hideAllBtn.onclick = () => {
+        player.deck.forEach(card => card.faceUp = false);
+        removeDeckViewer();
+        showDeckViewer(player);
+        addGameLog(`${player.name}'s deck hidden`);
+    };
+    toolbar.appendChild(hideAllBtn);
+
+    const shuffleBtn = document.createElement("button");
+    shuffleBtn.textContent = "🔀 Shuffle";
+    shuffleBtn.style.padding = "6px 12px";
+    shuffleBtn.style.backgroundColor = "#FF9800";
+    shuffleBtn.style.color = "white";
+    shuffleBtn.style.border = "none";
+    shuffleBtn.style.borderRadius = "4px";
+    shuffleBtn.style.cursor = "pointer";
+    shuffleBtn.onclick = () => {
+        shuffleDeck(player.deck);
+        removeDeckViewer();
+        showDeckViewer(player);
+        addGameLog(`${player.name}'s deck shuffled`);
+    };
+    toolbar.appendChild(shuffleBtn);
+
     const cardGrid = document.createElement("div");
     cardGrid.style.overflowY = "auto";
     cardGrid.style.flex = "1";
@@ -2207,7 +2239,6 @@ function showDeckViewer(player) {
 
     // Show deck from top to bottom (last element is top)
     [...player.deck].reverse().forEach((card, displayIndex) => {
-        const deckIndex = player.deck.length - 1 - displayIndex;
         
         const cardFrame = document.createElement("div");
         cardFrame.style.position = "relative";
@@ -2263,8 +2294,11 @@ function showDeckViewer(player) {
         handBtn.onmouseover = () => handBtn.style.backgroundColor = "#F57C00";
         handBtn.onmouseout = () => handBtn.style.backgroundColor = "#FF9800";
         handBtn.onclick = () => {
+            // Find current index instead of pre-calculating
+            const currentIndex = player.deck.indexOf(card);
+            if (currentIndex === -1) return;
             player.hand.push(card);
-            player.deck.splice(deckIndex, 1);
+            player.deck.splice(currentIndex, 1);
             window.renderHands?.();
             window.renderDecks?.();
             removeDeckViewer();
@@ -2284,7 +2318,10 @@ function showDeckViewer(player) {
         bottomBtn.onmouseout = () => bottomBtn.style.backgroundColor = "#9C27B0";
         bottomBtn.onclick = () => {
             // Move to bottom = position 0 (front of array)
-            player.deck.splice(deckIndex, 1);
+            // Find current index instead of pre-calculating
+            const currentIndex = player.deck.indexOf(card);
+            if (currentIndex === -1) return;
+            player.deck.splice(currentIndex, 1);
             player.deck.unshift(card);
             window.renderDecks?.();
             removeDeckViewer();
@@ -2304,9 +2341,12 @@ function showDeckViewer(player) {
         trashBtn.onmouseover = () => trashBtn.style.backgroundColor = "#D32F2F";
         trashBtn.onmouseout = () => trashBtn.style.backgroundColor = "#F44336";
         trashBtn.onclick = () => {
+            // Find current index instead of pre-calculating
+            const currentIndex = player.deck.indexOf(card);
+            if (currentIndex === -1) return;
             if (!player.trash) player.trash = [];
             player.trash.push(card);
-            player.deck.splice(deckIndex, 1);
+            player.deck.splice(currentIndex, 1);
             window.renderTrash?.();
             window.renderDecks?.();
             removeDeckViewer();
@@ -2349,6 +2389,14 @@ function showDeckViewer(player) {
 function removeDeckViewer() {
     const overlay = document.getElementById("deckViewerOverlay");
     if (overlay) overlay.remove();
+}
+
+function shuffleDeck(deck) {
+    // Fisher-Yates shuffle algorithm
+    for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+    }
 }
 
 // =========================
