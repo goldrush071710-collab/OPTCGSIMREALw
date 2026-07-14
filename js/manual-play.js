@@ -116,13 +116,13 @@ const manualPlay = {
     },
 
     setupCardInteractions() {
-        // Drag and drop - cards from hand to board
+        // Drag and drop - cards from hand to board (only visible selectable cards)
         document.addEventListener("dragstart", (e) => {
-            const handCard = e.target.closest(".hand-card");
+            const handCard = e.target.closest(".hand-card.selectable-card");
             if (handCard) {
-                console.log("dragstart on:", handCard.id);
+                console.log("dragstart on:", handCard, "dataAttrs:", handCard.dataset);
                 e.dataTransfer.effectAllowed = "move";
-                e.dataTransfer.setData("cardId", handCard.id);
+                e.dataTransfer.setData("cardInstanceId", handCard.getAttribute("data-card-instance-id") || "");
                 e.dataTransfer.setData("text/html", handCard.innerHTML);
                 handCard.style.opacity = "0.5";
                 handCard.style.cursor = "grabbing";
@@ -130,7 +130,7 @@ const manualPlay = {
         }, true); // Use capture phase
 
         document.addEventListener("dragend", (e) => {
-            const handCard = e.target.closest(".hand-card");
+            const handCard = e.target.closest(".hand-card.selectable-card");
             if (handCard) {
                 handCard.style.opacity = "1";
                 handCard.style.cursor = "grab";
@@ -159,25 +159,32 @@ const manualPlay = {
                 e.stopPropagation();
                 zone.style.background = "";
                 
-                const cardId = e.dataTransfer.getData("cardId");
-                console.log("Drop detected, cardId:", cardId);
-                if (cardId) {
-                    const cardElement = document.getElementById(cardId);
-                    if (cardElement) {
-                        // Move the card element to this zone
-                        zone.appendChild(cardElement);
+                const cardInstanceId = e.dataTransfer.getData("cardInstanceId");
+                console.log("Drop detected, cardInstanceId:", cardInstanceId);
+                
+                // Find the hand card by data attribute
+                if (cardInstanceId) {
+                    const cardElement = document.querySelector(`.hand-card[data-card-instance-id="${cardInstanceId}"]`);
+                    if (cardElement && cardElement.parentNode) {
+                        // Clone and move the card to show it's been played
+                        const clone = cardElement.cloneNode(true);
+                        clone.style.opacity = "1";
+                        clone.style.cursor = "grab";
+                        zone.appendChild(clone);
                         console.log("Card moved to zone:", zone.className);
+                        // Optionally hide the original in hand
+                        cardElement.style.opacity = "0.3";
                     }
                 }
             }, false);
         });
 
-        // Double-tap to rest/untap cards (only on board, not in hand)
+        // Double-tap to rest/untap cards (board cards)
         document.addEventListener("dblclick", (e) => {
-            // Only allow resting character cards on the board, NOT hand cards
-            const boardCard = e.target.closest(".character-card");
+            // Allow resting any board card (leader, character, etc)
+            const boardCard = e.target.closest(".board-leader-card, .board-character-card, .character-card");
             if (boardCard) {
-                boardCard.classList.toggle("rested");
+                boardCard.classList.toggle("board-card-rested");
                 console.log("Card rested toggled");
             }
         });

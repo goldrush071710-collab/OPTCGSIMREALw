@@ -2090,6 +2090,7 @@ function renderPlayerHand(player, handElementId, hidden) {
     player.hand.forEach((card, index) => {
         const cardElement = document.createElement("div");
         cardElement.className = hidden ? "hand-card hidden-card" : "hand-card";
+        cardElement.draggable = true; // Enable native HTML5 drag
         cardElement.style.setProperty("--hand-index", index);
         cardElement.style.setProperty("--hand-middle", (player.hand.length - 1) / 2);
 
@@ -2295,15 +2296,6 @@ function renderLeader(player, areaId) {
     leaderArea.appendChild(img);
     renderKeywordTags(player.leader, leaderArea);
     renderAttachedDonBadge(player.leader, leaderArea);
-    renderLivePowerBadge(
-        player.leader,
-        player,
-        leaderArea,
-        {
-            playerKey,
-            cardType: "leader"
-        }
-    );
 
     setupCardPreview();
     setupBoardLeaderSelection();
@@ -2371,16 +2363,6 @@ function renderPlayerCharacters(player, playerKey) {
         slot.appendChild(img);
         renderKeywordTags(card, slot);
         renderAttachedDonBadge(card, slot);
-        renderLivePowerBadge(
-            card,
-            player,
-            slot,
-            {
-                playerKey,
-                cardType: "character",
-                slotIndex: index
-            }
-        );
     });
 
     setupCardPreview();
