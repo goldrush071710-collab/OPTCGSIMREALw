@@ -3392,19 +3392,7 @@ body {
 }
 
 .don-deck-number {
-    min-width: 44px;
-    height: 32px;
-    padding: 0 8px;
-    display: grid;
-    place-items: center;
-    border: 1px solid rgba(255, 255, 255, .6);
-    border-radius: 999px;
-    background: rgba(3, 8, 16, .94);
-    color: #fff;
-    font-family: Impact, "Arial Black", system-ui, sans-serif;
-    font-size: 1.18rem;
-    font-weight: 950;
-    line-height: 1;
+    display: none !important;
 }
 
 .deck-count-badge,
