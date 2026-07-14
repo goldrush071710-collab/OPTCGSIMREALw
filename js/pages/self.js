@@ -1419,11 +1419,10 @@ function autoStartSelfMatch() {
     gameState.firstPlayer = gameState.player1;
     gameState.secondPlayer = gameState.player2;
     gameState.currentPlayer = gameState.player1;
-    gameState.currentPhase = "main";
     gameState.turnNumber = 1;
 
-    // Draw initial 7 cards for each player
-    for (let i = 0; i < 7; i++) {
+    // Draw initial 5 cards for each player
+    for (let i = 0; i < 5; i++) {
         if (gameState.player1.deck.length > 0) {
             gameState.player1.hand.push(gameState.player1.deck.shift());
         }
@@ -1432,12 +1431,76 @@ function autoStartSelfMatch() {
         }
     }
 
+    // Mark players as not having mulliganed yet
+    gameState.player1.hasMulliganed = false;
+    gameState.player2.hasMulliganed = false;
+
     renderDecks();
     renderHands();
     renderCharacters();
     updateDonDisplay();
     
-    addGameLog("Game started! Player 1 goes first. Both players drew 7 cards.");
+    // Ask Player 1 to mulligan
+    showMulliganChoice(gameState.player1, "Player 1", () => {
+        // After Player 1 decides, ask Player 2
+        showMulliganChoice(gameState.player2, "Player 2", () => {
+            // After both mulligan decisions, start the actual game
+            startGameAfterMulligan();
+        });
+    });
+}
+
+function showMulliganChoice(player, playerName, callback) {
+    if (player.hasMulliganed) {
+        // Already mulliganed, skip
+        callback();
+        return;
+    }
+
+    const choice = confirm(`${playerName}, do you want to mulligan? (Shuffle hand back and draw 5 new cards)`);
+    
+    if (choice) {
+        // Shuffle hand back into deck
+        player.deck.push(...player.hand);
+        player.hand = [];
+        
+        // Draw 5 new cards
+        for (let i = 0; i < 5; i++) {
+            if (player.deck.length > 0) {
+                player.hand.push(player.deck.shift());
+            }
+        }
+        
+        // Shuffle the deck
+        player.deck = shuffleDeck(player.deck);
+        
+        player.hasMulliganed = true;
+        addGameLog(`${playerName} took a mulligan.`);
+    } else {
+        player.hasMulliganed = true;
+        addGameLog(`${playerName} kept their hand.`);
+    }
+    
+    renderHands();
+    renderDecks();
+    
+    callback();
+}
+
+function startGameAfterMulligan() {
+    // Give starting DON
+    if (gameState.firstPlayer === gameState.player1) {
+        gameState.player1.don = 1;
+        gameState.player2.don = 2;
+        addGameLog("Game started! Player 1 goes first with 1 DON. Player 2 has 2 DON.");
+    } else {
+        gameState.player1.don = 2;
+        gameState.player2.don = 1;
+        addGameLog("Game started! Player 2 goes first with 1 DON. Player 1 has 2 DON.");
+    }
+    
+    gameState.currentPhase = "main";
+    updateDonDisplay();
 }
 
 function showDiceRollAnimation(player1Roll, player2Roll, winner) {
