@@ -2378,8 +2378,8 @@ function renderLeader(player, areaId) {
                 gameState[playerKey].don += player.leader.attachedDon;
                 player.leader.attachedDon = 0;
                 document.body.removeChild(detachButton);
-                window.updateDonDisplay?.();
-                window.renderLeaders?.();
+                updateDonDisplay();
+                renderLeaders();
                 console.log("✓ Detached DON from leader");
             };
             
@@ -2448,8 +2448,8 @@ function renderPlayerCharacters(player, playerKey) {
                     gameState[playerKey].don += card.attachedDon;
                     card.attachedDon = 0;
                     document.body.removeChild(detachButton);
-                    window.updateDonDisplay?.();
-                    window.renderCharacters?.();
+                    updateDonDisplay();
+                    renderCharacters();
                     console.log("✓ Detached DON from card");
                 };
                 
@@ -2662,8 +2662,8 @@ function renderPlayerStage(player, stageAreaId) {
                 gameState[playerKey].don += player.stage.attachedDon;
                 player.stage.attachedDon = 0;
                 document.body.removeChild(detachButton);
-                window.updateDonDisplay?.();
-                window.renderStages?.();
+                updateDonDisplay();
+                renderStages();
                 console.log("✓ Detached DON from stage");
             };
             
