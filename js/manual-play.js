@@ -131,17 +131,14 @@ const manualPlay = {
     },
 
     nextTurn() {
-        this.state.currentPlayer = this.state.currentPlayer === "player1" ? "player2" : "player1";
+        // Switch to the other player
+        const nextPlayer = this.state.currentPlayer === "player1" ? gameState.player2 : gameState.player1;
         
-        // Get the current player object from gameState
-        const currentPlayer = this.state.currentPlayer === "player1" ? gameState.player1 : gameState.player2;
+        // Start the next player's turn (which gives them DON)
+        window.startPlayerTurn?.(nextPlayer);
         
-        // Add 2 DON to the current player at the start of their turn
-        if (currentPlayer) {
-            currentPlayer.don = (currentPlayer.don || 0) + 2;
-            window.updateDonDisplay?.();
-        }
-        
+        // Update sidebar state
+        this.state.currentPlayer = nextPlayer === gameState.player1 ? "player1" : "player2";
         const phase = document.getElementById("phaseDisplay");
         if (phase) {
             phase.textContent = this.state.currentPlayer === "player1" ? "Your Turn" : "Opponent's Turn";
