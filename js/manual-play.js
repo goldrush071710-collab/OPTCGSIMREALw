@@ -162,40 +162,62 @@ const manualPlay = {
                 
                 const cardInstanceId = e.dataTransfer.getData("cardInstanceId");
                 const playerKey = e.dataTransfer.getData("playerKey");
-                console.log("Drop detected, cardInstanceId:", cardInstanceId, "playerKey:", playerKey, "zone:", zone.id);
+                console.log("=== DROP EVENT ===");
+                console.log("cardInstanceId:", cardInstanceId, "playerKey:", playerKey, "zone.id:", zone.id);
+                console.log("gameState:", gameState);
                 
-                if (cardInstanceId && playerKey) {
-                    // Get the current player based on hand owner
-                    const player = gameState[playerKey];
-                    if (!player) return;
-                    
-                    // Find and remove card from hand
-                    const cardIndex = player.hand.findIndex(c => c.instanceId === cardInstanceId);
-                    if (cardIndex === -1) return;
-                    
-                    const card = player.hand[cardIndex];
-                    player.hand.splice(cardIndex, 1);
-                    
-                    // Re-render hand to remove the card from display
-                    window.renderHands?.();
-                    
-                    // Add to appropriate zone based on zone ID
-                    if (zone.id === `${playerKey}StageArea`) {
-                        player.stage = card; // Stage is single card
-                        window.renderStages?.();
-                    } else if (zone.id === `${playerKey}TrashArea`) {
-                        if (!player.trash) player.trash = [];
-                        player.trash.push(card);
-                        window.renderTrash?.();
-                    } else if (zone.id === `${playerKey}DonArea`) {
-                        // Don area is for DON cards, not character cards - skip
-                        player.hand.push(card); // Put it back
-                        window.renderHands?.();
-                        return;
-                    }
-                    
-                    console.log("Card removed from hand and moved to zone");
+                if (!cardInstanceId || !playerKey) {
+                    console.log("Missing cardInstanceId or playerKey, returning");
+                    return;
                 }
+                
+                // Get the current player based on hand owner
+                const player = gameState[playerKey];
+                console.log("player:", player);
+                if (!player) {
+                    console.log("No player found for", playerKey);
+                    return;
+                }
+                
+                // Find and remove card from hand
+                console.log("player.hand:", player.hand);
+                const cardIndex = player.hand.findIndex(c => c.instanceId === cardInstanceId);
+                console.log("cardIndex:", cardIndex);
+                if (cardIndex === -1) {
+                    console.log("Card not found in hand");
+                    return;
+                }
+                
+                const card = player.hand[cardIndex];
+                console.log("card:", card);
+                player.hand.splice(cardIndex, 1);
+                console.log("Removed from hand, hand now:", player.hand);
+                
+                // Re-render hand to remove the card from display
+                console.log("Calling renderHands");
+                window.renderHands?.();
+                
+                // Add to appropriate zone based on zone ID
+                if (zone.id === `${playerKey}StageArea`) {
+                    console.log("Adding to stage");
+                    player.stage = card; // Stage is single card
+                    console.log("Calling renderStages");
+                    window.renderStages?.();
+                } else if (zone.id === `${playerKey}TrashArea`) {
+                    console.log("Adding to trash");
+                    if (!player.trash) player.trash = [];
+                    player.trash.push(card);
+                    console.log("Trash now:", player.trash);
+                    console.log("Calling renderTrash");
+                    window.renderTrash?.();
+                } else {
+                    console.log("Zone not recognized:", zone.id);
+                    player.hand.push(card); // Put it back
+                    window.renderHands?.();
+                    return;
+                }
+                
+                console.log("Drop completed");
             }, false);
         });
 
