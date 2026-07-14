@@ -181,17 +181,18 @@ const manualPlay = {
                     
                     // Add to appropriate zone based on zone ID
                     if (zone.id === `${playerKey}StageArea`) {
-                        player.stage.push(card);
+                        player.stage = card; // Stage is single card
+                        window.renderStages?.();
                     } else if (zone.id === `${playerKey}TrashArea`) {
+                        if (!player.trash) player.trash = [];
                         player.trash.push(card);
+                        window.renderTrash?.();
                     } else if (zone.id === `${playerKey}DonArea`) {
                         // Don area is for DON cards, not character cards - skip
                         player.hand.push(card); // Put it back
+                        window.renderHands?.();
                         return;
                     }
-                    
-                    // Re-render board to show card in new zone
-                    window.renderStages?.();
                     
                     console.log("Card removed from hand and moved to zone");
                 }
