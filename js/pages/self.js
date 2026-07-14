@@ -88,6 +88,13 @@ function getPlayerKeyFromOnlineSlot(slot) {
     return null;
 }
 
+function getPlayerKey(player) {
+    if (!player || !gameState) return null;
+    if (player === gameState.player1) return "player1";
+    if (player === gameState.player2) return "player2";
+    return null;
+}
+
 function getOnlineSlotFromPlayerKey(playerKey) {
     if (playerKey === "player1") return "p1";
     if (playerKey === "player2") return "p2";
