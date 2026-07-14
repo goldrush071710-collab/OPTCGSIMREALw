@@ -349,12 +349,12 @@ const manualPlay = {
             }
         }, true);
 
-        // Hand area drop for board cards
+        // Hand area drop for board cards - SIMPLIFIED
         document.addEventListener("dragover", (e) => {
             const handContainer = e.target.closest(".hand");
-            const fromHand = e.dataTransfer.getData("fromHand");
-            if (handContainer && fromHand === "false") {
-                console.log("DRAGOVER hand (from board)");
+            if (handContainer) {
+                // Allow all dragover on hand - check fromHand during drop instead
+                console.log("DRAGOVER hand");
                 e.preventDefault();
                 e.dataTransfer.dropEffect = "move";
                 handContainer.style.background = "rgba(74, 144, 226, 0.3)";
@@ -371,10 +371,19 @@ const manualPlay = {
         
         document.addEventListener("drop", (e) => {
             const handContainer = e.target.closest(".hand");
-            if (!handContainer) return;
-            if (e.dataTransfer.getData("fromHand") !== "false") return;
+            if (!handContainer) {
+                console.log("DROP: Not over hand");
+                return;
+            }
             
-            console.log("DROP to hand");
+            const fromHand = e.dataTransfer.getData("fromHand");
+            console.log("DROP on hand, fromHand:", fromHand);
+            
+            // Only allow drops from board (fromHand === "false")
+            if (fromHand !== "false") {
+                console.log("✗ Ignoring hand-to-hand drop");
+                return;
+            }
             
             e.preventDefault();
             e.stopPropagation();
@@ -383,15 +392,22 @@ const manualPlay = {
             const cardInstanceId = e.dataTransfer.getData("cardInstanceId");
             const playerKey = e.dataTransfer.getData("playerKey");
             
-            console.log("✓ DROP TO HAND:", cardInstanceId, playerKey);
+            console.log("✓ DROP TO HAND:", {cardInstanceId, playerKey});
             
-            if (!cardInstanceId || !playerKey) return;
+            if (!cardInstanceId || !playerKey) {
+                console.log("✗ Missing card/player data");
+                return;
+            }
             
             const player = gameState[playerKey];
-            if (!player) return;
+            if (!player) {
+                console.log("✗ Player not found");
+                return;
+            }
             
             let card = null;
             
+            // Check character slots
             for (let i = 0; i < player.characters.length; i++) {
                 if (player.characters[i]?.instanceId === cardInstanceId) {
                     card = player.characters[i];
@@ -401,29 +417,36 @@ const manualPlay = {
                 }
             }
             
+            // Check stage
             if (!card && player.stage?.instanceId === cardInstanceId) {
                 card = player.stage;
                 player.stage = null;
                 console.log("✓ Removed from stage");
             }
             
+            // Check trash
             if (!card && player.trash) {
                 const idx = player.trash.findIndex(c => c.instanceId === cardInstanceId);
                 if (idx !== -1) {
                     card = player.trash[idx];
                     player.trash.splice(idx, 1);
-                    console.log("✓ Removed from trash");
+                    console.log("✓ Removed from trash at index", idx);
                 }
             }
             
-            if (card) {
-                player.hand.push(card);
-                window.renderHands?.();
-                window.renderCharacters?.();
-                window.renderStages?.();
-                window.renderTrash?.();
-                console.log("✓ Card returned to hand");
+            if (!card) {
+                console.log("✗ Card not found in any zone");
+                return;
             }
+            
+            player.hand.push(card);
+            console.log("✓ Added to hand, hand length:", player.hand.length);
+            
+            window.renderHands?.();
+            window.renderCharacters?.();
+            window.renderStages?.();
+            window.renderTrash?.();
+            console.log("✓ Card returned to hand - renders called");
         }, false);
 
         // Double-tap to rest/untap cards (board cards)
