@@ -2748,17 +2748,19 @@ function renderGame() {
   setGameLog(state.game.log);
   
   // Use manual board renderer for gameplay
-  if (manualBoardRenderer && window.manualBoardRenderer) {
-    manualBoardRenderer.renderGameBoard(state.game);
+  if (window.manualBoardRenderer) {
+    console.log("Rendering manual board...");
+    window.manualBoardRenderer.renderGameBoard(state.game);
+    
     // Populate hand cards
     const handContainer = document.getElementById("handCards");
     if (handContainer && state.game.player && state.game.player.hand) {
       handContainer.innerHTML = state.game.player.hand
-        .map(card => manualBoardRenderer.createCardElement(card, "hand"))
+        .map(card => window.manualBoardRenderer.createCardElement(card, "hand"))
         .join("");
     }
   } else {
-    // Fallback to old board if manual renderer not loaded
+    console.warn("Manual board renderer not available, using fallback");
     el.gameBoard.innerHTML = renderPracticeBoard(state.game);
   }
 }
