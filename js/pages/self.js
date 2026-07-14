@@ -1762,11 +1762,6 @@ function renderDonArea(player, areaId) {
 
     donArea.innerHTML = "";
     const playerKey = getPlayerKey(player);
-    const selectedAmount = selectedDonAttachment?.playerKey === playerKey
-        ? selectedDonAttachment.indexes?.length || 0
-        : 0;
-
-    donArea.classList.toggle("don-selecting", selectedAmount > 0);
 
     for (let i = 0; i < player.don; i++) {
         const img = document.createElement("img");
@@ -1776,18 +1771,7 @@ function renderDonArea(player, areaId) {
         img.className = "don-card-img selectable-don";
         img.dataset.player = playerKey;
         img.dataset.donIndex = String(i);
-
-        if (
-            selectedDonAttachment?.playerKey === playerKey &&
-            selectedDonAttachment.indexes?.includes(i)
-        ) {
-            img.classList.add("selected-don");
-        }
-
-        img.addEventListener("click", (event) => {
-            event.stopPropagation();
-            handleDonSelectionClick(player, i);
-        });
+        img.draggable = true;
 
         donArea.appendChild(img);
     }
@@ -1798,15 +1782,101 @@ function renderDonArea(player, areaId) {
         img.src = donImage;
         img.alt = "Rested DON!!";
         img.className = "don-card-img rested-don";
+        img.dataset.player = playerKey;
+        img.draggable = true;
 
         donArea.appendChild(img);
     }
+}
 
-    if (selectedAmount > 0) {
-        const indicator = document.createElement("div");
-        indicator.className = "don-selection-indicator";
-        indicator.textContent = `${selectedAmount} DON!! selected`;
-        donArea.appendChild(indicator);
+function renderFloatingDon() {
+    if (!gameState) return;
+    
+    // Update existing floating DON elements instead of recreating
+    document.querySelectorAll(".floating-don").forEach(el => {
+        const playerKey = el.getAttribute("data-player");
+        const donId = el.getAttribute("data-don-id");
+        const player = gameState[playerKey];
+        
+        if (player && player.floatingDon) {
+            const don = player.floatingDon.find(d => d.instanceId === donId);
+            if (don) {
+                el.style.left = don.x + "px";
+                el.style.top = don.y + "px";
+            } else {
+                el.remove();
+            }
+        } else {
+            el.remove();
+        }
+    });
+    
+    // Create new floating DON elements if they don't exist
+    if (gameState.player1.floatingDon && gameState.player1.floatingDon.length > 0) {
+        gameState.player1.floatingDon.forEach(don => {
+            if (!document.querySelector(`[data-player="player1"][data-don-id="${don.instanceId}"]`)) {
+                const div = document.createElement("div");
+                div.className = "floating-don";
+                div.style.position = "absolute";
+                div.style.left = don.x + "px";
+                div.style.top = don.y + "px";
+                div.style.width = "80px";
+                div.style.height = "110px";
+                div.style.cursor = "grab";
+                div.style.zIndex = "50";
+                div.style.userSelect = "none";
+                div.style.pointerEvents = "auto";
+                div.setAttribute("data-player", "player1");
+                div.setAttribute("data-don-id", don.instanceId);
+                
+                const img = document.createElement("img");
+                img.src = don.image;
+                img.alt = "DON!!";
+                img.className = "don-card-img";
+                img.style.width = "100%";
+                img.style.height = "100%";
+                img.style.pointerEvents = "none";
+                img.style.borderRadius = "8px";
+                img.draggable = false;
+                
+                div.appendChild(img);
+                document.querySelector(".game-board").appendChild(div);
+            }
+        });
+    }
+    
+    // Create new floating DON elements if they don't exist
+    if (gameState.player2.floatingDon && gameState.player2.floatingDon.length > 0) {
+        gameState.player2.floatingDon.forEach(don => {
+            if (!document.querySelector(`[data-player="player2"][data-don-id="${don.instanceId}"]`)) {
+                const div = document.createElement("div");
+                div.className = "floating-don";
+                div.style.position = "absolute";
+                div.style.left = don.x + "px";
+                div.style.top = don.y + "px";
+                div.style.width = "80px";
+                div.style.height = "110px";
+                div.style.cursor = "grab";
+                div.style.zIndex = "50";
+                div.style.userSelect = "none";
+                div.style.pointerEvents = "auto";
+                div.setAttribute("data-player", "player2");
+                div.setAttribute("data-don-id", don.instanceId);
+                
+                const img = document.createElement("img");
+                img.src = don.image;
+                img.alt = "DON!!";
+                img.className = "don-card-img";
+                img.style.width = "100%";
+                img.style.height = "100%";
+                img.style.pointerEvents = "none";
+                img.style.borderRadius = "8px";
+                img.draggable = false;
+                
+                div.appendChild(img);
+                document.querySelector(".game-board").appendChild(div);
+            }
+        });
     }
 }
 
@@ -2287,10 +2357,34 @@ function renderLeader(player, areaId) {
 
     leaderArea.classList.toggle("don-attach-target", isDonAttachmentTarget(playerKey, player.leader));
     leaderArea.onclick = async (event) => {
-        if (!selectedDonAttachment) return;
-
-        event.stopPropagation();
-        await attachSelectedDonToBoardCard(playerKey, player.leader);
+        if (selectedDonAttachment) {
+            event.stopPropagation();
+            await attachSelectedDonToBoardCard(playerKey, player.leader);
+            return;
+        }
+        
+        // If card has attached DON, show detach button
+        if (player.leader.attachedDon && player.leader.attachedDon > 0) {
+            const detachButton = document.createElement("button");
+            detachButton.textContent = `Detach ${player.leader.attachedDon} DON!!`;
+            detachButton.className = "tool-btn secondary";
+            detachButton.style.position = "fixed";
+            detachButton.style.top = "50%";
+            detachButton.style.left = "50%";
+            detachButton.style.transform = "translate(-50%, -50%)";
+            detachButton.style.zIndex = "10000";
+            
+            detachButton.onclick = () => {
+                gameState[playerKey].don += player.leader.attachedDon;
+                player.leader.attachedDon = 0;
+                document.body.removeChild(detachButton);
+                window.updateDonDisplay?.();
+                window.renderLeaders?.();
+                console.log("✓ Detached DON from leader");
+            };
+            
+            document.body.appendChild(detachButton);
+        }
     };
 
     leaderArea.appendChild(img);
@@ -2333,10 +2427,34 @@ function renderPlayerCharacters(player, playerKey) {
         slot.classList.add("occupied-slot");
         slot.classList.toggle("don-attach-target", isDonAttachmentTarget(playerKey, card));
         slot.onclick = async (event) => {
-            if (!selectedDonAttachment) return;
-
-            event.stopPropagation();
-            await attachSelectedDonToBoardCard(playerKey, card);
+            if (selectedDonAttachment) {
+                event.stopPropagation();
+                await attachSelectedDonToBoardCard(playerKey, card);
+                return;
+            }
+            
+            // If card has attached DON, show detach button
+            if (card.attachedDon && card.attachedDon > 0) {
+                const detachButton = document.createElement("button");
+                detachButton.textContent = `Detach ${card.attachedDon} DON!!`;
+                detachButton.className = "tool-btn secondary";
+                detachButton.style.position = "fixed";
+                detachButton.style.top = "50%";
+                detachButton.style.left = "50%";
+                detachButton.style.transform = "translate(-50%, -50%)";
+                detachButton.style.zIndex = "10000";
+                
+                detachButton.onclick = () => {
+                    gameState[playerKey].don += card.attachedDon;
+                    card.attachedDon = 0;
+                    document.body.removeChild(detachButton);
+                    window.updateDonDisplay?.();
+                    window.renderCharacters?.();
+                    console.log("✓ Detached DON from card");
+                };
+                
+                document.body.appendChild(detachButton);
+            }
         };
 
         const img = document.createElement("img");
@@ -2521,7 +2639,41 @@ function renderPlayerStage(player, stageAreaId) {
     applyCardAnimationClass(img, takeCardAnimationClass(player.stage));
     applyCardAnimationClass(img, getBoardStateAnimationClass(player.stage, renderKey));
 
+    stageArea.classList.toggle("don-attach-target", isDonAttachmentTarget(playerKey, player.stage));
+    stageArea.onclick = async (event) => {
+        if (selectedDonAttachment) {
+            event.stopPropagation();
+            await attachSelectedDonToBoardCard(playerKey, player.stage);
+            return;
+        }
+        
+        // If card has attached DON, show detach button
+        if (player.stage.attachedDon && player.stage.attachedDon > 0) {
+            const detachButton = document.createElement("button");
+            detachButton.textContent = `Detach ${player.stage.attachedDon} DON!!`;
+            detachButton.className = "tool-btn secondary";
+            detachButton.style.position = "fixed";
+            detachButton.style.top = "50%";
+            detachButton.style.left = "50%";
+            detachButton.style.transform = "translate(-50%, -50%)";
+            detachButton.style.zIndex = "10000";
+            
+            detachButton.onclick = () => {
+                gameState[playerKey].don += player.stage.attachedDon;
+                player.stage.attachedDon = 0;
+                document.body.removeChild(detachButton);
+                window.updateDonDisplay?.();
+                window.renderStages?.();
+                console.log("✓ Detached DON from stage");
+            };
+            
+            document.body.appendChild(detachButton);
+        }
+    };
+
     stageArea.appendChild(img);
+    renderKeywordTags(player.stage, stageArea);
+    renderAttachedDonBadge(player.stage, stageArea);
 
     setupCardPreview();
     setupBoardStageSelection();
@@ -2558,6 +2710,7 @@ function renderPlayerTrash(player, trashAreaId) {
         img.alt = topCard.name;
         img.className = "deck-card-img life-card-img board-card-img";
         img.setAttribute("data-card-image", topCard.image);
+        img.setAttribute("data-player", getPlayerKey(player));
         applyCardAnimationClass(img, takeCardAnimationClass(topCard));
 
         trashArea.appendChild(img);

@@ -3419,6 +3419,20 @@ body {
         opacity .22s ease !important;
 }
 
+.floating-don {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+    border-radius: 8px;
+    transition: opacity 0.2s ease;
+    transform-origin: center;
+    filter: none;
+}
+
+.floating-don .don-card-img {
+    filter: none !important;
+    transform: none !important;
+    margin: 0 !important;
+}
+
 .don-card-img:not(:first-child) {
     margin-left: -22px !important;
 }
