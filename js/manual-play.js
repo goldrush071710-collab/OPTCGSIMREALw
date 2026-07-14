@@ -122,7 +122,7 @@ const manualPlay = {
         
         // Helper to highlight all zones
         const highlightAllZones = () => {
-            document.querySelectorAll(".character-area, .stage-area, .trash-area, .hand, .don-area").forEach(zone => {
+            document.querySelectorAll(".character-area, .stage-area, .trash-area, .hand, .don-area, .life-area").forEach(zone => {
                 zone.classList.add(highlightClass);
                 zone.style.background = "#4a90e2";
                 zone.style.border = "3px solid #2563eb";
@@ -139,7 +139,40 @@ const manualPlay = {
                 zone.style.border = "";
                 zone.style.boxShadow = "";
             });
+            // Also clear life zone split indicators
+            document.querySelectorAll(".life-drop-zone").forEach(z => z.remove());
         };
+        
+        // Drag and drop - cards from deck to board/hand/life
+        document.addEventListener("dragstart", (e) => {
+            const deckCard = e.target.closest("[data-card-source='deck']");
+            if (deckCard) {
+                const playerKey = deckCard.getAttribute("data-player");
+                const player = gameState[playerKey];
+                if (!player || player.deck.length === 0) return;
+                
+                const topCard = player.deck[player.deck.length - 1];
+                console.log("✓ DECK CARD DRAG START:", topCard.name);
+                
+                e.dataTransfer.effectAllowed = "move";
+                e.dataTransfer.setData("cardInstanceId", topCard.instanceId);
+                e.dataTransfer.setData("playerKey", playerKey);
+                e.dataTransfer.setData("fromDeck", "true");
+                e.dataTransfer.setData("text/html", deckCard.innerHTML);
+                deckCard.style.opacity = "0.5";
+                
+                highlightAllZones();
+            }
+        }, true);
+
+        document.addEventListener("dragend", (e) => {
+            const deckCard = e.target.closest("[data-card-source='deck']");
+            if (deckCard) {
+                console.log("✓ DECK CARD DRAG END");
+                deckCard.style.opacity = "1";
+                clearAllHighlights();
+            }
+        }, true);
         
         // Drag and drop - cards from hand to board (only visible selectable cards)
         document.addEventListener("dragstart", (e) => {
@@ -325,12 +358,64 @@ const manualPlay = {
             selectedDonPlayer = null;
         }, true);
         
-        // dragover - allow zones for regular cards
+        // dragover - allow zones for regular cards and show life zone split
         document.addEventListener("dragover", (e) => {
-            const zone = e.target.closest(".character-area, .stage-area, .trash-area, .hand, .don-area");
+            const zone = e.target.closest(".character-area, .stage-area, .trash-area, .hand, .don-area, .life-area");
             if (zone) {
                 e.preventDefault();
                 e.dataTransfer.dropEffect = "move";
+                
+                // If hovering over life area, show top/bottom zones
+                if (zone.classList.contains("life-area")) {
+                    const existingZones = zone.querySelectorAll(".life-drop-zone");
+                    if (existingZones.length === 0) {
+                        const rect = zone.getBoundingClientRect();
+                        const midX = rect.left + rect.width / 2;
+                        
+                        // Top half zone
+                        const topZone = document.createElement("div");
+                        topZone.className = "life-drop-zone life-top-zone";
+                        topZone.style.position = "fixed";
+                        topZone.style.top = rect.top + "px";
+                        topZone.style.left = rect.left + "px";
+                        topZone.style.width = rect.width + "px";
+                        topZone.style.height = (rect.height / 2) + "px";
+                        topZone.style.border = "2px dashed rgba(255, 255, 0, 0.8)";
+                        topZone.style.backgroundColor = "rgba(255, 255, 0, 0.1)";
+                        topZone.style.pointerEvents = "none";
+                        topZone.style.zIndex = "999";
+                        topZone.textContent = "TOP";
+                        topZone.style.display = "flex";
+                        topZone.style.alignItems = "center";
+                        topZone.style.justifyContent = "center";
+                        topZone.style.color = "rgba(255, 255, 0, 0.8)";
+                        topZone.style.fontSize = "12px";
+                        topZone.style.fontWeight = "bold";
+                        
+                        // Bottom half zone
+                        const bottomZone = document.createElement("div");
+                        bottomZone.className = "life-drop-zone life-bottom-zone";
+                        bottomZone.style.position = "fixed";
+                        bottomZone.style.top = (rect.top + rect.height / 2) + "px";
+                        bottomZone.style.left = rect.left + "px";
+                        bottomZone.style.width = rect.width + "px";
+                        bottomZone.style.height = (rect.height / 2) + "px";
+                        bottomZone.style.border = "2px dashed rgba(255, 100, 100, 0.8)";
+                        bottomZone.style.backgroundColor = "rgba(255, 100, 100, 0.1)";
+                        bottomZone.style.pointerEvents = "none";
+                        bottomZone.style.zIndex = "999";
+                        bottomZone.textContent = "BOTTOM";
+                        bottomZone.style.display = "flex";
+                        bottomZone.style.alignItems = "center";
+                        bottomZone.style.justifyContent = "center";
+                        bottomZone.style.color = "rgba(255, 100, 100, 0.8)";
+                        bottomZone.style.fontSize = "12px";
+                        bottomZone.style.fontWeight = "bold";
+                        
+                        document.body.appendChild(topZone);
+                        document.body.appendChild(bottomZone);
+                    }
+                }
             }
         }, false);
         
@@ -345,8 +430,9 @@ const manualPlay = {
             const playerKey = e.dataTransfer.getData("playerKey");
             const fromHand = e.dataTransfer.getData("fromHand");
             const fromDonArea = e.dataTransfer.getData("fromDonArea");
+            const fromDeck = e.dataTransfer.getData("fromDeck");
             
-            console.log("DROP fired:", {cardInstanceId, playerKey, fromHand, fromDonArea});
+            console.log("DROP fired:", {cardInstanceId, playerKey, fromHand, fromDonArea, fromDeck});
             
             if (!cardInstanceId || !playerKey) {
                 console.log("✗ No card data");
@@ -361,6 +447,9 @@ const manualPlay = {
             if (fromDonArea === "true") {
                 // DON card drop - no longer handled here (using mouse-based system)
                 console.log("DON card drop ignored - handled by mouse system");
+            } else if (fromDeck === "true") {
+                // Card from deck to board/hand/life
+                handleDeckCardDrop(e, cardInstanceId, playerKey);
             } else if (fromHand === "true") {
                 // Card from hand to board
                 handleHandCardDrop(e, cardInstanceId, playerKey);
@@ -369,6 +458,95 @@ const manualPlay = {
                 handleBoardCardDrop(e, cardInstanceId, playerKey);
             }
         }, false);
+        
+        // Handler for deck card drops
+        const handleDeckCardDrop = (e, cardInstanceId, playerKey) => {
+            const player = gameState[playerKey];
+            if (!player || player.deck.length === 0) {
+                console.log("✗ Deck is empty or player not found");
+                return;
+            }
+            
+            // Find the card in deck (should be top card)
+            const deckIndex = player.deck.findIndex(c => c.instanceId === cardInstanceId);
+            if (deckIndex === -1) {
+                console.log("✗ Card not found in deck");
+                return;
+            }
+            
+            const card = player.deck[deckIndex];
+            
+            // Check drop zone
+            const lifeArea = e.target.closest(".life-area");
+            const handArea = e.target.closest(".hand");
+            const charArea = e.target.closest(".character-area");
+            const stageArea = e.target.closest(".stage-area");
+            const trashArea = e.target.closest(".trash-area");
+            
+            // Remove from deck
+            player.deck.splice(deckIndex, 1);
+            console.log("✓ Removed from deck:", card.name);
+            
+            if (lifeArea) {
+                // Determine if top or bottom based on mouse Y position
+                const rect = lifeArea.getBoundingClientRect();
+                const midY = rect.top + rect.height / 2;
+                const isTop = e.clientY < midY;
+                
+                // Create life card object (always face-down)
+                const lifeCard = {
+                    ...card,
+                    faceUp: false,
+                    instanceId: card.instanceId
+                };
+                
+                if (isTop) {
+                    player.life.unshift(lifeCard);
+                    console.log("✓ Added to TOP of life");
+                } else {
+                    player.life.push(lifeCard);
+                    console.log("✓ Added to BOTTOM of life");
+                }
+                
+                window.renderLifeCards?.();
+                window.renderDecks?.();
+            } else if (handArea) {
+                player.hand.push(card);
+                console.log("✓ Added to hand");
+                window.renderHands?.();
+                window.renderDecks?.();
+            } else if (charArea) {
+                if (!player.characters) player.characters = [];
+                while (player.characters.length < 5) player.characters.push(null);
+                const slotIndex = player.characters.findIndex(c => !c);
+                if (slotIndex === -1) {
+                    console.log("✗ No empty character slots");
+                    player.deck.push(card);
+                    window.renderDecks?.();
+                    return;
+                }
+                player.characters[slotIndex] = card;
+                console.log("✓ Added to character slot", slotIndex);
+                window.renderCharacters?.();
+                window.renderDecks?.();
+            } else if (stageArea) {
+                player.stage = card;
+                console.log("✓ Added to stage");
+                window.renderStages?.();
+                window.renderDecks?.();
+            } else if (trashArea) {
+                if (!player.trash) player.trash = [];
+                player.trash.push(card);
+                console.log("✓ Added to trash");
+                window.renderTrash?.();
+                window.renderDecks?.();
+            } else {
+                // No valid zone, put card back
+                player.deck.push(card);
+                console.log("✗ No valid drop zone, card returned to deck");
+                window.renderDecks?.();
+            }
+        };
         
         // Handler for DON card drops
         const handleDonCardDrop = (e, cardInstanceId, playerKey) => {

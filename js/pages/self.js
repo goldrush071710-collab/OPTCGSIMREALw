@@ -2120,6 +2120,9 @@ function renderDeck(player, deckAreaId) {
         img.src = cardBackImage;
         img.alt = `${player.name} Deck`;
         img.className = "deck-card-img life-card-img";
+        img.draggable = true;
+        img.setAttribute("data-card-source", "deck");
+        img.setAttribute("data-player", player === gameState.player1 ? "player1" : "player2");
 
         deckArea.appendChild(img);
     } else {
@@ -2280,19 +2283,18 @@ function renderPlayerLife(player, lifeAreaId) {
 
     lifeArea.querySelectorAll(".life-card").forEach(card => card.remove());
     lifeArea.querySelectorAll(".life-count").forEach(counter => counter.remove());
+    lifeArea.querySelectorAll(".life-drop-zone").forEach(zone => zone.remove());
 
+    // Render life cards (face-down by default)
     player.life.forEach(lifeCard => {
         const cardElement = document.createElement("div");
         cardElement.className = "life-card";
 
         const img = document.createElement("img");
 
-        img.src = lifeCard?.faceUp && lifeCard.image
-            ? lifeCard.image
-            : cardBackImage;
-        img.alt = lifeCard?.faceUp && lifeCard.name
-            ? lifeCard.name
-            : "Life Card";
+        // Always show face-down (card back) for life cards
+        img.src = cardBackImage;
+        img.alt = "Life Card";
         img.className = "life-card-img";
 
         cardElement.appendChild(img);
