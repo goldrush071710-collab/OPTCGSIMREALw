@@ -1804,26 +1804,49 @@ function renderFloatingDon() {
                 el.style.left = don.x + "px";
                 el.style.top = don.y + "px";
                 
-                // Ensure context menu handler is attached to both div and img
+                // Ensure context menu handler is attached
                 if (!el.dataset.hasContextMenu) {
-                    const handleRightClick = (event) => {
+                    el.oncontextmenu = (event) => {
                         event.preventDefault();
                         event.stopPropagation();
                         
-                        const currentPlayer = gameState[playerKey];
-                        currentPlayer.don++;
-                        gameState[playerKey].floatingDon = gameState[playerKey].floatingDon.filter(d => d.instanceId !== don.instanceId);
-                        window.updateDonDisplay?.();
-                        el.remove();
-                        window.addGameLog?.(`DON!! returned to deck`);
+                        const menu = document.createElement("div");
+                        menu.className = "context-menu";
+                        menu.style.position = "fixed";
+                        menu.style.top = event.clientY + "px";
+                        menu.style.left = event.clientX + "px";
+                        menu.style.zIndex = "10001";
+                        menu.style.backgroundColor = "rgba(30, 30, 30, 0.95)";
+                        menu.style.border = "1px solid #888";
+                        menu.style.borderRadius = "4px";
+                        menu.style.boxShadow = "0 4px 12px rgba(0, 0, 0, 0.5)";
+                        
+                        const btn = document.createElement("div");
+                        btn.textContent = "Return to DON!! Deck";
+                        btn.style.padding = "8px 16px";
+                        btn.style.cursor = "pointer";
+                        btn.style.color = "#fff";
+                        btn.style.fontSize = "14px";
+                        btn.onmouseenter = () => btn.style.backgroundColor = "rgba(100, 150, 255, 0.3)";
+                        btn.onmouseleave = () => btn.style.backgroundColor = "transparent";
+                        btn.onclick = () => {
+                            const currentPlayer = gameState[playerKey];
+                            currentPlayer.don++;
+                            gameState[playerKey].floatingDon = gameState[playerKey].floatingDon.filter(d => d.instanceId !== don.instanceId);
+                            window.updateDonDisplay?.();
+                            el.remove();
+                            window.addGameLog?.(`DON!! returned to deck`);
+                            document.body.removeChild(menu);
+                        };
+                        menu.appendChild(btn);
+                        document.body.appendChild(menu);
+                        
+                        const closeMenu = () => {
+                            if (menu.parentNode) document.body.removeChild(menu);
+                            document.removeEventListener("click", closeMenu);
+                        };
+                        setTimeout(() => document.addEventListener("click", closeMenu), 0);
                     };
-                    
-                    el.oncontextmenu = handleRightClick;
-                    // Also attach to img in case it has pointer-events: none
-                    const img = el.querySelector("img");
-                    if (img) {
-                        img.oncontextmenu = handleRightClick;
-                    }
                     el.dataset.hasContextMenu = "true";
                 }
             } else {
@@ -1862,21 +1885,48 @@ function renderFloatingDon() {
                 img.style.borderRadius = "8px";
                 img.draggable = false;
                 
-                // Right-click to return to DON deck (on both div and img)
-                const handleRightClick = (event) => {
+                // Right-click to show context menu
+                div.oncontextmenu = (event) => {
                     event.preventDefault();
                     event.stopPropagation();
                     
-                    const player = gameState.player1;
-                    player.don++;
-                    gameState.player1.floatingDon = gameState.player1.floatingDon.filter(d => d.instanceId !== don.instanceId);
-                    window.updateDonDisplay?.();
-                    div.remove();
-                    window.addGameLog?.(`DON!! returned to deck`);
+                    const menu = document.createElement("div");
+                    menu.className = "context-menu";
+                    menu.style.position = "fixed";
+                    menu.style.top = event.clientY + "px";
+                    menu.style.left = event.clientX + "px";
+                    menu.style.zIndex = "10001";
+                    menu.style.backgroundColor = "rgba(30, 30, 30, 0.95)";
+                    menu.style.border = "1px solid #888";
+                    menu.style.borderRadius = "4px";
+                    menu.style.boxShadow = "0 4px 12px rgba(0, 0, 0, 0.5)";
+                    
+                    const btn = document.createElement("div");
+                    btn.textContent = "Return to DON!! Deck";
+                    btn.style.padding = "8px 16px";
+                    btn.style.cursor = "pointer";
+                    btn.style.color = "#fff";
+                    btn.style.fontSize = "14px";
+                    btn.onmouseenter = () => btn.style.backgroundColor = "rgba(100, 150, 255, 0.3)";
+                    btn.onmouseleave = () => btn.style.backgroundColor = "transparent";
+                    btn.onclick = () => {
+                        const player = gameState.player1;
+                        player.don++;
+                        gameState.player1.floatingDon = gameState.player1.floatingDon.filter(d => d.instanceId !== don.instanceId);
+                        window.updateDonDisplay?.();
+                        div.remove();
+                        window.addGameLog?.(`DON!! returned to deck`);
+                        document.body.removeChild(menu);
+                    };
+                    menu.appendChild(btn);
+                    document.body.appendChild(menu);
+                    
+                    const closeMenu = () => {
+                        if (menu.parentNode) document.body.removeChild(menu);
+                        document.removeEventListener("click", closeMenu);
+                    };
+                    setTimeout(() => document.addEventListener("click", closeMenu), 0);
                 };
-                
-                div.oncontextmenu = handleRightClick;
-                img.oncontextmenu = handleRightClick;
                 
                 div.appendChild(img);
                 document.querySelector(".game-board").appendChild(div);
@@ -1912,21 +1962,49 @@ function renderFloatingDon() {
                 img.style.borderRadius = "8px";
                 img.draggable = false;
                 
-                // Right-click to return to DON deck (on both div and img)
-                const handleRightClick = (event) => {
+                // Right-click to show context menu
+                div.oncontextmenu = (event) => {
                     event.preventDefault();
                     event.stopPropagation();
                     
-                    const player = gameState.player2;
-                    player.don++;
-                    gameState.player2.floatingDon = gameState.player2.floatingDon.filter(d => d.instanceId !== don.instanceId);
-                    window.updateDonDisplay?.();
-                    div.remove();
-                    window.addGameLog?.(`DON!! returned to deck`);
+                    const menu = document.createElement("div");
+                    menu.className = "context-menu";
+                    menu.style.position = "fixed";
+                    menu.style.top = event.clientY + "px";
+                    menu.style.left = event.clientX + "px";
+                    menu.style.zIndex = "10001";
+                    menu.style.backgroundColor = "rgba(30, 30, 30, 0.95)";
+                    menu.style.border = "1px solid #888";
+                    menu.style.borderRadius = "4px";
+                    menu.style.boxShadow = "0 4px 12px rgba(0, 0, 0, 0.5)";
+                    
+                    const btn = document.createElement("div");
+                    btn.textContent = "Return to DON!! Deck";
+                    btn.style.padding = "8px 16px";
+                    btn.style.cursor = "pointer";
+                    btn.style.color = "#fff";
+                    btn.style.fontSize = "14px";
+                    btn.onmouseenter = () => btn.style.backgroundColor = "rgba(100, 150, 255, 0.3)";
+                    btn.onmouseleave = () => btn.style.backgroundColor = "transparent";
+                    btn.onclick = () => {
+                        const player = gameState.player2;
+                        player.don++;
+                        gameState.player2.floatingDon = gameState.player2.floatingDon.filter(d => d.instanceId !== don.instanceId);
+                        window.updateDonDisplay?.();
+                        div.remove();
+                        window.addGameLog?.(`DON!! returned to deck`);
+                        document.body.removeChild(menu);
+                    };
+                    menu.appendChild(btn);
+                    document.body.appendChild(menu);
+                    
+                    const closeMenu = () => {
+                        if (menu.parentNode) document.body.removeChild(menu);
+                        document.removeEventListener("click", closeMenu);
+                    };
+                    setTimeout(() => document.addEventListener("click", closeMenu), 0);
                 };
                 
-                div.oncontextmenu = handleRightClick;
-                img.oncontextmenu = handleRightClick;
                 
                 div.appendChild(img);
                 document.querySelector(".game-board").appendChild(div);
@@ -2133,7 +2211,10 @@ function renderDonDeck(player, areaId) {
 
     const symbol = document.createElement("div");
     symbol.className = "don-deck-symbol";
-    symbol.title = `${player.donDeck} DON!! left in deck - Click to add DON to field`;
+    
+    // Calculate remaining DON in deck: 10 total - floatingDon cards on field
+    const remaining = 10 - (player.floatingDon?.length || 0);
+    symbol.title = `${remaining} DON!! left in deck - Click to add DON to field`;
     symbol.style.cursor = "pointer";
 
     const glyph = document.createElement("span");
@@ -2142,21 +2223,22 @@ function renderDonDeck(player, areaId) {
 
     const count = document.createElement("div");
     count.className = "don-deck-number";
-    count.textContent = player.donDeck;
+    count.textContent = remaining;
 
     symbol.appendChild(glyph);
     
     // Click to add DON from deck to field
     const handleClick = (event) => {
         event.stopPropagation();
-        if (player.donDeck > 0 && player.don < 10) {
-            player.donDeck--;
+        if (remaining > 0 && player.don < 10) {
             player.don++;
             window.updateDonDisplay?.();
             window.renderDonDecks?.();
             window.addGameLog?.(`Added DON to field`);
         } else if (player.don >= 10) {
             window.addGameLog?.(`Cannot add DON - maximum 10 on field`);
+        } else if (remaining <= 0) {
+            window.addGameLog?.(`No DON left in deck`);
         }
     };
     
