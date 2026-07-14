@@ -2482,10 +2482,37 @@ function renderPlayerCharacters(player, playerKey) {
         renderKeywordTags(card, slot);
         renderAttachedDonBadge(card, slot);
         
-        // Add click handler to image as well to ensure clicks are captured
+        // Add click handler to image to handle DON detachment
         img.onclick = (event) => {
             event.stopPropagation();
-            slot.onclick?.(event);
+            
+            if (selectedDonAttachment) {
+                attachSelectedDonToBoardCard(playerKey, card);
+                return;
+            }
+            
+            // If card has attached DON, show detach button
+            if (card.attachedDon && card.attachedDon > 0) {
+                const detachButton = document.createElement("button");
+                detachButton.textContent = `Detach ${card.attachedDon} DON!!`;
+                detachButton.className = "tool-btn secondary";
+                detachButton.style.position = "fixed";
+                detachButton.style.top = "50%";
+                detachButton.style.left = "50%";
+                detachButton.style.transform = "translate(-50%, -50%)";
+                detachButton.style.zIndex = "10000";
+                
+                detachButton.onclick = () => {
+                    gameState[playerKey].don += card.attachedDon;
+                    card.attachedDon = 0;
+                    document.body.removeChild(detachButton);
+                    updateDonDisplay();
+                    renderCharacters();
+                    console.log("✓ Detached DON from card");
+                };
+                
+                document.body.appendChild(detachButton);
+            }
         };
     });
 
@@ -2681,10 +2708,37 @@ function renderPlayerStage(player, stageAreaId) {
     renderKeywordTags(player.stage, stageArea);
     renderAttachedDonBadge(player.stage, stageArea);
     
-    // Add click handler to image as well to ensure clicks are captured
+    // Add click handler to image to handle DON detachment
     img.onclick = (event) => {
         event.stopPropagation();
-        stageArea.onclick?.(event);
+        
+        if (selectedDonAttachment) {
+            attachSelectedDonToBoardCard(playerKey, player.stage);
+            return;
+        }
+        
+        // If card has attached DON, show detach button
+        if (player.stage.attachedDon && player.stage.attachedDon > 0) {
+            const detachButton = document.createElement("button");
+            detachButton.textContent = `Detach ${player.stage.attachedDon} DON!!`;
+            detachButton.className = "tool-btn secondary";
+            detachButton.style.position = "fixed";
+            detachButton.style.top = "50%";
+            detachButton.style.left = "50%";
+            detachButton.style.transform = "translate(-50%, -50%)";
+            detachButton.style.zIndex = "10000";
+            
+            detachButton.onclick = () => {
+                gameState[playerKey].don += player.stage.attachedDon;
+                player.stage.attachedDon = 0;
+                document.body.removeChild(detachButton);
+                updateDonDisplay();
+                renderStages();
+                console.log("✓ Detached DON from stage");
+            };
+            
+            document.body.appendChild(detachButton);
+        }
     };
 
     setupCardPreview();
