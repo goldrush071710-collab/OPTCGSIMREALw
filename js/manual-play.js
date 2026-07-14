@@ -227,28 +227,32 @@ const manualPlay = {
                 console.log("✓ Found card in hand:", card.name);
             } else {
                 // Find from board and remove
+                console.log("Looking for card on board...");
                 for (let i = 0; i < player.characters.length; i++) {
                     if (player.characters[i]?.instanceId === cardInstanceId) {
                         card = player.characters[i];
+                        console.log("✓ Found in character slot", i);
                         player.characters[i] = null;
                         break;
                     }
                 }
                 if (!card && player.stage?.instanceId === cardInstanceId) {
                     card = player.stage;
+                    console.log("✓ Found in stage");
                     player.stage = null;
                 }
                 if (!card && player.trash) {
                     const idx = player.trash.findIndex(c => c.instanceId === cardInstanceId);
                     if (idx !== -1) {
                         card = player.trash[idx];
+                        console.log("✓ Found in trash at index", idx);
                         player.trash.splice(idx, 1);
                     }
                 }
             }
             
             if (!card) {
-                console.log("✗ Card not found");
+                console.log("✗ Card not found anywhere");
                 return;
             }
             
@@ -262,6 +266,7 @@ const manualPlay = {
                 if (slotIndex === -1) {
                     console.log("✗ No empty character slots (all 5 filled)");
                     if (fromHand) player.hand.push(card);
+                    window.renderHands?.();
                     return;
                 }
                 console.log("✓ Adding to character slot", slotIndex, "out of 5");
@@ -287,36 +292,50 @@ const manualPlay = {
             console.log("✓ Drop completed successfully");
         }, false);
 
-        // Drag board cards back to hand
+        // Drag board cards back to other zones/hand
         document.addEventListener("dragstart", (e) => {
+            // Only process if hand card handler didn't already handle it
+            const handCard = e.target.closest(".hand-card.selectable-card");
+            if (handCard) return; // Let hand card handler take it
+            
             const boardCard = e.target.closest(".board-card-img");
+            console.log("BOARD CARD DRAGSTART check:", boardCard ? "found" : "not found");
+            
             if (boardCard) {
                 const slot = boardCard.closest(".character-slot");
                 const stageArea = boardCard.closest(".stage-area");
                 const trashArea = boardCard.closest(".trash-area");
                 
+                console.log("Board card locations:", {slot: !!slot, stage: !!stageArea, trash: !!trashArea});
+                
                 if (slot || stageArea || trashArea) {
                     const playerKey = boardCard.getAttribute("data-player");
                     const player = gameState[playerKey];
+                    console.log("Board card playerKey:", playerKey, "player exists:", !!player);
                     if (!player) return;
                     
                     let card = null;
                     if (slot) {
                         const slotIndex = parseInt(slot.getAttribute("data-slot"));
                         card = player.characters[slotIndex];
+                        console.log("✓ BOARD CARD DRAG from character slot", slotIndex, "card:", card?.name);
                     } else if (stageArea) {
                         card = player.stage;
+                        console.log("✓ BOARD CARD DRAG from stage, card:", card?.name);
                     } else if (trashArea) {
                         card = player.trash?.[0];
+                        console.log("✓ BOARD CARD DRAG from trash, card:", card?.name);
                     }
                     
                     if (card) {
-                        console.log("Dragging board card:", card.instanceId);
+                        console.log("✓ Setting drag data for board card");
                         e.dataTransfer.effectAllowed = "move";
                         e.dataTransfer.setData("cardInstanceId", card.instanceId);
                         e.dataTransfer.setData("playerKey", playerKey);
                         e.dataTransfer.setData("fromHand", "false");
                         boardCard.style.opacity = "0.5";
+                    } else {
+                        console.log("✗ Card not found in zone");
                     }
                 }
             }
