@@ -807,13 +807,14 @@ body {
 }
 
 .don-card-img {
-    width: 110px;
-    height: 154px;
+    width: 80px;
+    height: 112px;
 
     object-fit: contain;
 
     flex-shrink: 1;
     flex-grow: 0;
+    flex-basis: 80px;
     
     transition: transform 0.2s ease;
 }
@@ -836,7 +837,7 @@ body {
 }
 
 .don-card-img:not(:first-child) {
-    margin-left: -60px;
+    margin-left: -45px;
 }
 
 .stage-area {
