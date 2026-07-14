@@ -973,20 +973,6 @@ const CARD_SCRIPT_EVENTS = {
   end_of_your_turn: "endOfYourTurn"
 };
 
-function insertCodeSnippet(snippet) {
-  if (!el.effectCode || !snippet) return;
-  snippet = String(snippet).replace(/\\n/g, "\n");
-  const start = el.effectCode.selectionStart ?? el.effectCode.value.length;
-  const end = el.effectCode.selectionEnd ?? start;
-  const prefix = start > 0 && !el.effectCode.value.slice(0, start).endsWith("\n") ? "\n" : "";
-  const nextValue = `${el.effectCode.value.slice(0, start)}${prefix}${snippet}${el.effectCode.value.slice(end)}`;
-
-  el.effectCode.value = nextValue;
-  el.effectCode.focus();
-  const cursor = start + prefix.length + snippet.length;
-  el.effectCode.setSelectionRange(cursor, cursor);
-  updateCodePreview();
-}
 
 function quotedValue(command, keyword) {
   const pattern = new RegExp(`(?:^|\\s)${keyword}\\s+"([^"]+)"`, "i");
@@ -1874,7 +1860,6 @@ function openCardForEditing(card) {
   initializeCardCreation();
   state.editingCardId = card.id;
   state.creationImageData = card.imageUrl || "";
-  state.helperSuggestion = "";
 
   if (el.creationImage) el.creationImage.value = "";
   el.creationCardNumber.value = card.cardNumber || card.id;
@@ -1888,18 +1873,7 @@ function openCardForEditing(card) {
   el.creationTypes.value = card.type || "";
   setSelectValueWithFallback(el.creationRarity, card.rarity || "");
   setSelectValueWithFallback(el.creationKeywords, (card.keywords || []).join(", "));
-  initializeEffectBlockEditor();
-  if (el.creationEffectText) el.creationEffectText.value = card.effects || "";
-  if (state.effectBlockEditor) {
-    const parsedBlocks = card.customEffectV2?.length
-      ? card.customEffectV2
-      : card.effectBlocks?.length
-        ? card.effectBlocks
-        : parseEffectTextToBlocks(card.effects, card.cardNumber || card.id).effects;
-    state.effectBlockEditor.setEffects(parsedBlocks);
-    renderEffectBlockSummary(parsedBlocks);
-  }
-  if (el.effectCode) el.effectCode.value = effectsToCardScript(card);
+  if (el.creationEffectText) el.creationEffectText.value = card.effect || card.effects || "";
   if (el.creationImagePreview) {
     el.creationImagePreview.innerHTML = card.imageUrl
       ? `<img src="${escapeAttr(card.imageUrl)}" alt="">`
@@ -1908,7 +1882,6 @@ function openCardForEditing(card) {
   if (el.creationStatus) el.creationStatus.textContent = `Editing ${card.name}`;
   if (el.savedDecksPanel) el.savedDecksPanel.hidden = true;
   if (el.cardCreationPanel) el.cardCreationPanel.hidden = false;
-  updateCodePreview();
 }
 
 async function clearImportedCards() {
