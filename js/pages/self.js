@@ -1460,9 +1460,46 @@ function showMulliganChoice(player, playerName, callback) {
         return;
     }
 
-    const choice = confirm(`${playerName}, do you want to mulligan? (Shuffle hand back and draw 5 new cards)`);
+    // Create a modal dialog instead of confirm so hand is visible
+    const modal = document.createElement("div");
+    modal.style.cssText = `
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.7);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 1000;
+    `;
     
-    if (choice) {
+    const dialog = document.createElement("div");
+    dialog.style.cssText = `
+        background: #1a1a2e;
+        border: 2px solid #4a90e2;
+        border-radius: 8px;
+        padding: 30px;
+        text-align: center;
+        color: #fff;
+        font-size: 16px;
+        max-width: 400px;
+    `;
+    
+    dialog.innerHTML = `
+        <h2 style="color: #4a90e2; margin-bottom: 20px;">${playerName}</h2>
+        <p style="margin-bottom: 20px;">Do you want to mulligan?<br>(Shuffle hand back and draw 5 new cards)</p>
+        <div style="display: flex; gap: 10px; justify-content: center;">
+            <button id="mulliganYes" style="padding: 10px 20px; background: #4a90e2; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; font-weight: bold;">Yes, Mulligan</button>
+            <button id="mulliganNo" style="padding: 10px 20px; background: #666; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; font-weight: bold;">No, Keep Hand</button>
+        </div>
+    `;
+    
+    modal.appendChild(dialog);
+    document.body.appendChild(modal);
+    
+    document.getElementById("mulliganYes").addEventListener("click", () => {
         // Shuffle hand back into deck
         player.deck.push(...player.hand);
         player.hand = [];
@@ -1479,15 +1516,20 @@ function showMulliganChoice(player, playerName, callback) {
         
         player.hasMulliganed = true;
         addGameLog(`${playerName} took a mulligan.`);
-    } else {
+        renderHands();
+        renderDecks();
+        
+        modal.remove();
+        callback();
+    });
+    
+    document.getElementById("mulliganNo").addEventListener("click", () => {
         player.hasMulliganed = true;
         addGameLog(`${playerName} kept their hand.`);
-    }
-    
-    renderHands();
-    renderDecks();
-    
-    callback();
+        
+        modal.remove();
+        callback();
+    });
 }
 
 function startPlayerTurn(player) {
@@ -1496,6 +1538,16 @@ function startPlayerTurn(player) {
     
     // Increment turn count for this player
     player.turnCount = (player.turnCount || 0) + 1;
+    
+    // Draw 1 card at start of turn (except first player's first turn)
+    const shouldDraw = !(player === gameState.firstPlayer && player.turnCount === 1);
+    if (shouldDraw && player.deck.length > 0) {
+        player.hand.push(player.deck.shift());
+        const playerNum = playerKey === "player1" ? "1" : "2";
+        addGameLog(`Player ${playerNum} drew 1 card.`);
+        renderHands();
+        renderDecks();
+    }
     
     // Give DON based on turn count
     if (player.turnCount === 1) {
