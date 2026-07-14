@@ -2481,6 +2481,12 @@ function renderPlayerCharacters(player, playerKey) {
         slot.appendChild(img);
         renderKeywordTags(card, slot);
         renderAttachedDonBadge(card, slot);
+        
+        // Add click handler to image as well to ensure clicks are captured
+        img.onclick = (event) => {
+            event.stopPropagation();
+            slot.onclick?.(event);
+        };
     });
 
     setupCardPreview();
@@ -2674,6 +2680,12 @@ function renderPlayerStage(player, stageAreaId) {
     stageArea.appendChild(img);
     renderKeywordTags(player.stage, stageArea);
     renderAttachedDonBadge(player.stage, stageArea);
+    
+    // Add click handler to image as well to ensure clicks are captured
+    img.onclick = (event) => {
+        event.stopPropagation();
+        stageArea.onclick?.(event);
+    };
 
     setupCardPreview();
     setupBoardStageSelection();
