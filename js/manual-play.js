@@ -325,11 +325,10 @@ const manualPlay = {
             selectedDonPlayer = null;
         }, true);
         
-        // dragover - allow zones for regular cards, anywhere for floating DON
+        // dragover - allow zones for regular cards
         document.addEventListener("dragover", (e) => {
-            // For regular cards - only allow on zones
             const zone = e.target.closest(".character-area, .stage-area, .trash-area, .hand, .don-area");
-            if (zone && !draggingFloatingDon) {
+            if (zone) {
                 e.preventDefault();
                 e.dataTransfer.dropEffect = "move";
             }
