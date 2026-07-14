@@ -624,10 +624,10 @@ const manualPlay = {
                 const isTop = e.clientY < midY;
                 
                 if (isTop) {
-                    player.life.push(card);  // Top of life pile = end of array
+                    player.life.unshift(card);  // Top of life pile = front of array (BOTTOM insertion)
                     console.log("✓ Added to TOP of life");
                 } else {
-                    player.life.unshift(card);  // Bottom of life pile = front of array
+                    player.life.push(card);  // Bottom of life pile = end of array (TOP insertion)
                     console.log("✓ Added to BOTTOM of life");
                 }
                 
